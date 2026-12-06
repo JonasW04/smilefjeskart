@@ -25,7 +25,7 @@ import {
   type TilsynRow,
 } from "./lib/pipeline";
 
-const CSV_URL = "https://matnyttig.mattilsynet.no/smilefjes/tilsyn.csv";
+const CSV_URL = "https://smilefjes.mattilsynet.no/api/tilsyn.csv";
 const KARTVERKET_SOK_URL = "https://ws.geonorge.no/adresser/v1/sok";
 
 const ROOT = process.cwd();
