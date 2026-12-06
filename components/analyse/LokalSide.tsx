@@ -5,7 +5,7 @@ import { endringPp } from "@/lib/analyse";
 import { KATEGORI_EMOJI } from "@/lib/classify";
 import { pp, tall } from "@/lib/chart";
 import { kartLenke } from "@/lib/kart";
-import { KATEGORI_TEKST, lokalStats, postnrTekst, utsnitt, type LokaltTilsyn } from "@/lib/lokal";
+import { KATEGORI_TEKST, lokalStats, postnrTekst, utsnitt } from "@/lib/lokal";
 import { getDatasett, landFordeling } from "@/lib/server/data";
 import { lokalPlassering, lokaleSiderFor, lokalUrlSti, type LokalSide as Side } from "@/lib/server/lokal";
 import { getOmrade, sluttDato } from "@/lib/server/omrader";
@@ -17,7 +17,7 @@ import { SITE } from "./OmradeSide";
 import LenkeChips from "./LenkeChips";
 import SorterbarStedListe from "./SorterbarStedListe";
 import StabelRader, { StabelForklaring } from "./StabelRader";
-import StedRader from "./StedRader";
+import { TilsynListe } from "./TilsynListe";
 
 /** Tekstbiter som skiller kategori- og strøksider. */
 function tekster(side: Side) {
@@ -57,7 +57,8 @@ export function lokalMetadata(side: Side | null): Metadata {
   const t = tekster(side);
   const smil = prosent(andel(side.ordinaer, "smil"));
   const kommuneSmil = prosent(andel(side.kommune.ordinaer, "smil"));
-  const title = `${t.tittel} | Smilefjeskartet`;
+  // Uten «| Smilefjeskartet»: Google viser nettstedsnavnet over tittelen, og halen ville kuttet de ~60 tegnene.
+  const title = t.tittel;
   const description = `${tall(side.steder.length)} ${t.ubestemt}${side.strok ? ` ${side.strok.iNavn}` : ` i ${side.kommune.navn}`} og ${tall(side.tilsyn)} tilsyn fra Mattilsynet. ${smil} av de ordinære tilsynene endte med smil, mot ${kommuneSmil} i hele ${side.kommune.navn}. Se de siste anmerkningene og alle stedene.`;
   const url = lokalUrl(side);
   return {
@@ -278,24 +279,5 @@ export default function LokalSide({ side }: { side: Side }) {
         </Link>
       </p>
     </article>
-  );
-}
-
-function TilsynListe({ liste }: { liste: LokaltTilsyn[] }) {
-  return (
-    <StedRader
-      rader={liste.map(({ sted, tilsyn }) => {
-        const smile = smileFromKarakter(tilsyn.karakter);
-        return {
-          key: `${sted.id}-${tilsyn.dato}`,
-          slug: sted.slug,
-          navn: sted.navn,
-          kind: kindFromKarakter(tilsyn.karakter),
-          label: smile ? SMILE_LABEL[smile] : "Ukjent",
-          under: sted.adresse || sted.poststed,
-          meta: formatDato(tilsyn.dato),
-        };
-      })}
-    />
   );
 }

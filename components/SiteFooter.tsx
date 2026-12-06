@@ -1,7 +1,17 @@
 import Link from "next/link";
+import { kommuner, sluttDato } from "@/lib/server/omrader";
+import { formatDato } from "@/lib/stats";
 import Smiley from "./Smiley";
 
+/** Så mange av kommunene med flest steder lenkes fra bunnen av hver side. */
+const STORE_KOMMUNER = 24;
+
 export default function SiteFooter() {
+  // Lenkene gir kommunesidene, og stedene de lister, lenker fra hele nettstedet, ikke bare fra /kommune.
+  const store = [...kommuner()]
+    .sort((a, b) => b.steder.length - a.steder.length || a.navn.localeCompare(b.navn, "nb"))
+    .slice(0, STORE_KOMMUNER)
+    .sort((a, b) => a.visningsnavn.localeCompare(b.visningsnavn, "nb"));
   return (
     <footer className="mt-16 border-t-2 border-line bg-paper-2">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm sm:grid-cols-[1fr_auto]">
@@ -13,7 +23,8 @@ export default function SiteFooter() {
           </div>
           <p className="max-w-prose text-ink-soft">
             Smilefjeskartet viser Mattilsynets tilsynsresultater for serveringssteder. Vi er{" "}
-            <strong className="text-ink">ikke tilknyttet Mattilsynet</strong>. Dataene oppdateres hver morgen.
+            <strong className="text-ink">ikke tilknyttet Mattilsynet</strong>. Vi henter nye tilsyn hver morgen, og det
+            nyeste i dataene er fra {formatDato(sluttDato())}.
           </p>
           <p className="text-ink-soft">
             Data:{" "}
@@ -38,6 +49,23 @@ export default function SiteFooter() {
           <li><Link className="link" href="/varsling">Varsling</Link></li>
           <li><Link className="link" href="/om">Om tjenesten</Link></li>
         </ul>
+        <nav aria-label="Største byer" className="sm:col-span-2">
+          <p className="mb-2 font-semibold text-ink">Smilefjes i de største byene</p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {store.map((k) => (
+              <li key={k.id}>
+                <Link className="link" href={`/kommune/${k.slug}`} prefetch={false}>
+                  {k.visningsnavn}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link className="link font-semibold" href="/kommune">
+                Alle kommuner →
+              </Link>
+            </li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );

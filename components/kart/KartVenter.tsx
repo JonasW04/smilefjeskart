@@ -1,6 +1,23 @@
 import Link from "next/link";
 import Smiley from "@/components/Smiley";
 
+/**
+ * Kommunene med flest steder (1 362 i Oslo ned til 116 i Asker i november 2026). Står i forsidens første HTML,
+ * så forsiden, som har flest lenker inn, sender søkemotorer videre til kommunesidene. Slugs fra lib/server/omrader.
+ */
+export const STORE_KOMMUNER = [
+  ["oslo", "Oslo"],
+  ["bergen", "Bergen"],
+  ["trondheim", "Trondheim"],
+  ["stavanger", "Stavanger"],
+  ["kristiansand", "Kristiansand"],
+  ["tromso", "Tromsø"],
+  ["drammen", "Drammen"],
+  ["lillestrom", "Lillestrøm"],
+  ["fredrikstad", "Fredrikstad"],
+  ["asker", "Asker"],
+] as const;
+
 const SNARVEIER = [
   { href: "/siste", tekst: "🥐 Ferske tilsyn" },
   { href: "/kommune", tekst: "📍 Finn kommunen din" },
@@ -47,6 +64,17 @@ export default function KartVenter() {
             </li>
           ))}
         </ul>
+        <nav aria-label="Største byer" className="mt-4 text-sm text-ink-soft">
+          Smilefjes i{" "}
+          {STORE_KOMMUNER.map(([slug, navn], i) => (
+            <span key={slug}>
+              {i > 0 && (i === STORE_KOMMUNER.length - 1 ? " og " : ", ")}
+              <Link className="link" href={`/kommune/${slug}`} prefetch={false}>
+                {navn}
+              </Link>
+            </span>
+          ))}
+        </nav>
       </div>
     </div>
   );

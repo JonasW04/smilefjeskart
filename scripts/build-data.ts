@@ -6,12 +6,14 @@
  *   public/data/kart.json   – kompakt kartdata for nettleseren
  *   public/tilsyn*.json(geojson) – gammelt format, beholdes til alle sider er flyttet over
  *   generated/kilder/        – Enhetsregisteret og OpenStreetMap for kategoriene (scripts/lib/kilder.ts)
+ *   generated/tidligere.json – steder som har forsvunnet fra dataene, så sidene deres ikke blir 404 (lib/tidligere.ts)
  */
 import fs from "node:fs";
 import path from "node:path";
 import type * as GeoJSON from "geojson";
 import { KATEGORI_NAVN, type Kategori } from "../lib/classify";
 import { sisteTilsyn } from "../lib/stats";
+import { oppdaterTidligere, type Tidligere } from "../lib/tidligere";
 import type { Datasett, Sted } from "../lib/types";
 import { lagKildeoppslag, oppdaterKilder } from "./lib/kilder";
 import { lastKommuneregister } from "./lib/kommuneregister";
@@ -32,6 +34,7 @@ const ROOT = process.cwd();
 const CACHE_DIR = path.join(ROOT, "data");
 const GEOCODE_CACHE_PATH = path.join(CACHE_DIR, "geocode-cache.json");
 const STEDER_PATH = path.join(ROOT, "generated", "steder.json");
+const TIDLIGERE_PATH = path.join(ROOT, "generated", "tidligere.json");
 const KART_PATH = path.join(ROOT, "public", "data", "kart.json");
 const LEGACY_GEOJSON_PATH = path.join(ROOT, "public", "tilsyn.geojson");
 const LEGACY_DIFF_PATH = path.join(ROOT, "public", "tilsyn-diff.json");
@@ -125,6 +128,12 @@ function skrivDatasett(d: Datasett) {
   const head = JSON.stringify(meta).slice(0, -1);
   const body = steder.map((s) => JSON.stringify(s)).join(",\n");
   fs.writeFileSync(STEDER_PATH, `${head},"steder":[\n${body}\n]}\n`, "utf8");
+}
+
+/** Ett sted per linje, som steder.json. */
+function skrivTidligere(t: Tidligere) {
+  const linjer = Object.entries(t).map(([slug, v]) => `${JSON.stringify(slug)}:${JSON.stringify(v)}`);
+  fs.writeFileSync(TIDLIGERE_PATH, `{\n${linjer.join(",\n")}\n}\n`, "utf8");
 }
 
 function skrivJson(p: string, data: unknown) {
@@ -260,11 +269,8 @@ async function main() {
   if (rows.length < 1000) throw new Error("Mistenkelig få rader i CSV-en – avbryter for ikke å overskrive gode data.");
 
   const aktuellePostnumre = new Set(rows.map((r) => (r.postnr ?? "").trim().padStart(4, "0")));
-  const kjentePostnumre = fs.existsSync(STEDER_PATH)
-    ? (JSON.parse(fs.readFileSync(STEDER_PATH, "utf8")) as Datasett).steder
-        .filter((s) => s.kommunenr !== null && aktuellePostnumre.has(s.postnr))
-        .map((s) => s.postnr)
-    : [];
+  const forrige = fs.existsSync(STEDER_PATH) ? (JSON.parse(fs.readFileSync(STEDER_PATH, "utf8")) as Datasett).steder : [];
+  const kjentePostnumre = forrige.filter((s) => s.kommunenr !== null && aktuellePostnumre.has(s.postnr)).map((s) => s.postnr);
   // Valider registeret før geokoding og skriving, slik at en kildefeil aldri sletter kommune/fylke.
   const kommuneForPostnr = await lastKommuneregister(kjentePostnumre);
   const koordinatFor = await geokodAlle(rows);
@@ -276,6 +282,8 @@ async function main() {
   const now = new Date().toISOString();
   const antallTilsyn = steder.reduce((n, s) => n + s.tilsyn.length, 0);
   skrivDatasett({ generert: now, kilde: CSV_URL, antallTilsyn, steder });
+  const tidligere = fs.existsSync(TIDLIGERE_PATH) ? (JSON.parse(fs.readFileSync(TIDLIGERE_PATH, "utf8")) as Tidligere) : {};
+  skrivTidligere(oppdaterTidligere(tidligere, forrige, steder, now.slice(0, 10)));
   skrivJson(KART_PATH, toKartData(steder, Object.keys(KATEGORI_NAVN) as Kategori[], now));
   skrivLegacy(steder, now);
 

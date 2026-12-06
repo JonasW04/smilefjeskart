@@ -2,6 +2,7 @@
 import type { Kategori } from "./classify";
 import { SMILE_LABEL, TEMAER, isGraded, smileFromKarakter, type Smile } from "./smile";
 import { dagerMellom, fordeling, formatDato, ordinaereKarakterer, sisteTilsyn } from "./stats";
+import { foldForSearch } from "./text";
 import type { Sted } from "./types";
 
 const SITE = "https://smilefjeskartet.no";
@@ -33,33 +34,47 @@ export function smilPaaRad(s: Sted): number {
   return n;
 }
 
-function antallTilsyn(n: number): string {
-  return `${n} tilsyn`;
+/** Google viser rundt 60 tegn av en tittel. Det som står etter, blir kuttet. */
+export const TITTEL_MAKS = 60;
+
+/**
+ * Dommen i tittelen, lengste variant først. Den korte brukes når den lange gjør tittelen for lang, og sier
+ * aldri noe annet enn den lange: et sted med smil nå skal ikke få en tittel som bare nevner en sur munn.
+ * Tom liste når siste tilsyn mangler karakter og det ikke er noe ferskt å melde.
+ */
+function stedDom(s: Sted, iDag: string): string[] {
+  const siste = smileFromKarakter(sisteTilsyn(s).karakter);
+  const nylig = verste(s.tilsyn.filter((t) => dagerMellom(t.dato, iDag) <= NYLIG_DAGER));
+  if (nylig && nylig.smil !== "smil") {
+    const label = SMILE_LABEL[nylig.smil].toLowerCase();
+    if (siste === "smil") return [`${label} i ${nylig.aar}, nå smil`, `smil etter ${label}`];
+    // En ny strekmunn skal ikke skjules bak en eldre sur munn.
+    if (siste && siste !== nylig.smil) {
+      const nyeste = `${SMILE_LABEL[siste].toLowerCase()} i ${sisteTilsyn(s).dato.slice(0, 4)}`;
+      return [`${nyeste}, ${label} i ${nylig.aar}`, nyeste];
+    }
+    return [`${label} i ${nylig.aar}`];
+  }
+  if (siste !== "smil") return [];
+  const rad = smilPaaRad(s);
+  return rad >= 2 ? [`${rad} smil på rad`, "smil"] : ["smil"];
 }
 
 /**
- * Sidetittel for et sted. Navn og sted kommer først, siden folk søker på navnet. Resten skal gi en grunn til å
- * klikke uten å røpe hele svaret: en fersk strekmunn eller sur munn, en rekke med smil, eller antall tilsyn.
+ * Sidetittel for et sted: «Smilefjes for Navn, Sted: dom». Folk søker på navnet, og «Smilefjes» først sier med
+ * en gang hva siden er, i en trefferliste full av menyer og kart. Dommen (en fersk strekmunn eller sur munn,
+ * eller smil) er grunnen til å klikke, så den skal stå innenfor de ~60 tegnene Google viser. Stedet droppes
+ * når det alt står i navnet («Sushi Wave Bryne»), men ellers aldri, siden kjeder har mange steder med samme navn.
  * `iDag` er datoen dataene gjelder for (yyyy-mm-dd).
  */
 export function stedTittel(s: Sted, iDag: string): string {
   const place = s.poststed || s.kommune;
-  const hode = place ? `${s.navn}, ${place}` : s.navn;
-  const siste = smileFromKarakter(sisteTilsyn(s).karakter);
-  const nylig = verste(s.tilsyn.filter((t) => dagerMellom(t.dato, iDag) <= NYLIG_DAGER));
-  const antall = antallTilsyn(s.tilsyn.length);
-  let hale: string;
-  if (nylig && nylig.smil !== "smil") {
-    const label = SMILE_LABEL[nylig.smil].toLowerCase();
-    if (siste === "smil") hale = `Hadde ${label} i ${nylig.aar} (nå smil) · ${antall}`;
-    // En ny strekmunn skal ikke skjules bak en eldre sur munn.
-    else if (siste && siste !== nylig.smil) hale = `Fikk ${SMILE_LABEL[siste].toLowerCase()} i ${sisteTilsyn(s).dato.slice(0, 4)}, ${label} i ${nylig.aar} · ${antall}`;
-    else hale = `Fikk ${label} i ${nylig.aar} · ${antall}`;
-  } else {
-    const rad = smilPaaRad(s);
-    hale = rad >= 2 ? `${rad} smil på rad hos Mattilsynet` : s.tilsyn.length > 1 ? `${antall} hos Mattilsynet` : "Smilefjes fra Mattilsynet";
-  }
-  return `${hode} – ${hale} | Smilefjeskartet`;
+  // Hele ord, så «Bø» ikke regnes som nevnt i «Bøgata Kafé».
+  const iNavnet = place && ` ${foldForSearch(s.navn)} `.includes(` ${foldForSearch(place)} `);
+  const hvem = place && !iNavnet ? `${s.navn}, ${place}` : s.navn;
+  const titler = stedDom(s, iDag).map((dom) => `Smilefjes for ${hvem}: ${dom}`);
+  if (titler.length === 0) return `Smilefjes for ${hvem}`;
+  return titler.find((t) => t.length <= TITTEL_MAKS) ?? titler[titler.length - 1];
 }
 
 /** «a», «a og b», «a, b og c». */

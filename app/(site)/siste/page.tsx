@@ -4,7 +4,8 @@ import Smiley from "@/components/Smiley";
 import { Flis, Seksjon } from "@/components/analyse/Deler";
 import StedRader, { type StedRad } from "@/components/analyse/StedRader";
 import { tall, UKEDAGER } from "@/lib/chart";
-import { getSteder } from "@/lib/server/data";
+import { erStille } from "@/lib/ferskhet";
+import { getDatasett, getSteder } from "@/lib/server/data";
 import { sluttDato } from "@/lib/server/omrader";
 import { FERSK_DAGER, ferskeTilsyn, kontekst, type FerskTilsyn, type FerskType } from "@/lib/siste";
 import { SMILE_LABEL, smileFromKarakter } from "@/lib/smile";
@@ -92,6 +93,7 @@ const HISTORIER: Array<{ type: FerskType; id: string; emoji: string; tittel: str
 
 export default function SisteSide() {
   const slutt = sluttDato();
+  const stille = erStille(slutt, getDatasett().generert.slice(0, 10));
   const fra = new Date(Date.parse(slutt) - (FERSK_DAGER - 1) * 86_400_000).toISOString().slice(0, 10);
   const alle = ferskeTilsyn(getSteder(), slutt);
   const antall = (t: FerskType) => alle.filter((f) => f.type === t).length;
@@ -119,6 +121,12 @@ export default function SisteSide() {
               Rykende ferske smilefjes: alle tilsyn de siste {FERSK_DAGER} dagene, med de sure munnene, comebackene og nykommerne først.
               Mattilsynet publiserer med noen dagers forsinkelse, og siden oppdateres hver morgen.
             </p>
+            {stille && (
+              <p role="status" className="inline-block rounded-xl bg-card/70 px-3 py-1.5 text-sm font-semibold">
+                ⏸️ Mattilsynet har ikke publisert nye tilsyn siden {formatDato(slutt)}. Vi sjekker hver morgen, og nye tilsyn dukker
+                opp her så snart de er publisert.
+              </p>
+            )}
             <div className="flex flex-wrap gap-2 pt-1">
               <a className="btn" href="/siste/rss.xml">
                 <span aria-hidden>📡</span> Abonner med RSS
