@@ -16,6 +16,7 @@ import {
   stedBrodsmulerLd,
   stedLd,
   stedTittel,
+  TITTEL_MAKS,
 } from "@/lib/seo";
 import type { Sted, Tilsyn } from "@/lib/types";
 
@@ -47,7 +48,7 @@ function lagSted(
 const I_DAG = "2026-11-18";
 
 describe("stedTittel", () => {
-  it("leder med navn og sted og viser en fersk sur munn selv om stedet har smil nå", () => {
+  it("starter med «Smilefjes for» og nevner en fersk sur munn selv om stedet har smil nå", () => {
     const s = lagSted({
       navn: "Cleopatra House",
       poststed: "Oslo",
@@ -59,7 +60,21 @@ describe("stedTittel", () => {
         { dato: "2026-03-01", karakter: 0, oppfolging: true },
       ],
     });
-    expect(stedTittel(s, I_DAG)).toBe("Cleopatra House, Oslo – Hadde sur munn i 2026 (nå smil) · 5 tilsyn | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Cleopatra House, Oslo: smil etter sur munn");
+  });
+
+  it("korter ned dommen, men ikke stedet, når tittelen blir for lang", () => {
+    const s = lagSted({
+      navn: "Glommen Sushi",
+      poststed: "Kongsvinger",
+      tilsyn: [
+        { dato: "2024-03-01", karakter: 2 },
+        { dato: "2025-11-12", karakter: 0 },
+      ],
+    });
+    const tittel = stedTittel(s, I_DAG);
+    expect(tittel).toBe("Smilefjes for Glommen Sushi, Kongsvinger: smil etter strekmunn");
+    expect(tittel.length).toBeLessThanOrEqual(TITTEL_MAKS + 5);
   });
 
   it("sier rett ut at siste tilsyn ga strekmunn", () => {
@@ -71,20 +86,32 @@ describe("stedTittel", () => {
         { dato: "2026-10-01", karakter: 2 },
       ],
     });
-    expect(stedTittel(s, I_DAG)).toBe("Kafé X, Bergen – Fikk strekmunn i 2026 · 2 tilsyn | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Kafé X, Bergen: strekmunn i 2026");
   });
 
   it("viser en ny strekmunn selv om det var sur munn tidligere i perioden", () => {
     const s = lagSted({
       navn: "Kafé X",
-      poststed: "Bergen",
+      poststed: "Bø",
       tilsyn: [
         { dato: "2025-05-22", karakter: 3 },
         { dato: "2025-06-22", karakter: 0, oppfolging: true },
         { dato: "2026-11-12", karakter: 2 },
       ],
     });
-    expect(stedTittel(s, I_DAG)).toBe("Kafé X, Bergen – Fikk strekmunn i 2026, sur munn i 2025 · 3 tilsyn | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Kafé X, Bø: strekmunn i 2026, sur munn i 2025");
+  });
+
+  it("beholder den nye strekmunnen når den lange dommen ikke får plass", () => {
+    const s = lagSted({
+      navn: "Restaurant Langt Navn",
+      poststed: "Kristiansand S",
+      tilsyn: [
+        { dato: "2025-05-22", karakter: 3 },
+        { dato: "2026-11-12", karakter: 2 },
+      ],
+    });
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Restaurant Langt Navn, Kristiansand S: strekmunn i 2026");
   });
 
   it("viser året for den siste av like dårlige karakterer", () => {
@@ -98,7 +125,7 @@ describe("stedTittel", () => {
         { dato: "2026-01-10", karakter: 0 },
       ],
     });
-    expect(stedTittel(s, I_DAG)).toBe("Kafé X, Bergen – Hadde sur munn i 2025 (nå smil) · 4 tilsyn | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Kafé X, Bergen: sur munn i 2025, nå smil");
   });
 
   it("viser rekken med smil når det ikke har vært strekmunn eller sur munn de siste tre årene", () => {
@@ -110,7 +137,7 @@ describe("stedTittel", () => {
         ...["2020", "2021", "2022", "2023", "2024", "2025"].map((aar) => ({ dato: `${aar}-06-01`, karakter: 0 })),
       ],
     });
-    expect(stedTittel(s, I_DAG)).toBe("Olivias, Trondheim – 6 smil på rad hos Mattilsynet | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Olivias, Trondheim: 6 smil på rad");
   });
 
   it("hopper over tilsyn uten karakter når rekken telles", () => {
@@ -134,15 +161,21 @@ describe("stedTittel", () => {
         { dato: "2026-02-19", karakter: 1 },
       ],
     });
-    expect(stedTittel(s, I_DAG)).toBe("Kafé X, Oslo – 2 smil på rad hos Mattilsynet | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Kafé X, Oslo: 2 smil på rad");
   });
 
-  it("røper ikke karakteren når det bare er ett tilsyn med smil", () => {
+  it("viser smilet når det bare er ett tilsyn", () => {
     const s = lagSted({ navn: "1. Etage", poststed: "Sandefjord", tilsyn: [{ dato: "2025-02-19", karakter: 1 }] });
-    expect(stedTittel(s, I_DAG)).toBe("1. Etage, Sandefjord – Smilefjes fra Mattilsynet | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for 1. Etage, Sandefjord: smil");
   });
 
-  it("viser antall tilsyn når siste smil kom etter en gammel strekmunn", () => {
+  it("gjentar ikke stedet når det alt står i navnet, men skiller hele ord", () => {
+    const smil = [{ dato: "2025-02-19", karakter: 0 }];
+    expect(stedTittel(lagSted({ navn: "Sushi Wave Bryne", poststed: "Bryne", tilsyn: smil }), I_DAG)).toBe("Smilefjes for Sushi Wave Bryne: smil");
+    expect(stedTittel(lagSted({ navn: "Bøgata Kafé", poststed: "Bø", tilsyn: smil }), I_DAG)).toBe("Smilefjes for Bøgata Kafé, Bø: smil");
+  });
+
+  it("viser smil når siste smil kom etter en gammel strekmunn", () => {
     const s = lagSted({
       navn: "Kafé X",
       tilsyn: [
@@ -150,12 +183,12 @@ describe("stedTittel", () => {
         { dato: "2025-01-01", karakter: 0 },
       ],
     });
-    expect(stedTittel(s, I_DAG)).toBe("Kafé X – 2 tilsyn hos Mattilsynet | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Kafé X: smil");
   });
 
-  it("dropper stedet når både poststed og kommune mangler", () => {
+  it("har ingen dom når siste tilsyn mangler karakter", () => {
     const s = lagSted({ navn: "Kafé X", tilsyn: [{ dato: "2025-02-19", karakter: -1 }] });
-    expect(stedTittel(s, I_DAG)).toBe("Kafé X – Smilefjes fra Mattilsynet | Smilefjeskartet");
+    expect(stedTittel(s, I_DAG)).toBe("Smilefjes for Kafé X");
   });
 });
 

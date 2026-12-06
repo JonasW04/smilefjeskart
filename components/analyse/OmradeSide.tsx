@@ -15,9 +15,11 @@ import {
   MIN_KOMMUNE,
   omradePerAar,
   plassering,
+  sluttDato,
   stedTupler,
   type Omrade,
 } from "@/lib/server/omrader";
+import { lokalStats } from "@/lib/lokal";
 import { lokaleSiderFor } from "@/lib/server/lokal";
 import { omradeBrodsmulerLd, omradeSmuler } from "@/lib/seo";
 import { kindFromKarakter } from "@/lib/smiley";
@@ -25,6 +27,8 @@ import { andel, formatDato, prosent, sisteTilsyn } from "@/lib/stats";
 import { FORSTE_RADER, HELE_LISTA_MAKS, stedRad } from "@/lib/stedliste";
 import type { Sted } from "@/lib/types";
 import AlleSteder from "./AlleSteder";
+import { StederSideNav } from "./StederSide";
+import { TilsynListe } from "./TilsynListe";
 import { Flis, Forklaring, Seksjon, TallTabell } from "./Deler";
 import Kolonner from "./Kolonner";
 import LenkeChips from "./LenkeChips";
@@ -46,16 +50,25 @@ export function omradeUrl(o: Pick<Omrade, "type" | "slug">): string {
   return `${SITE}/${TYPE_TEKST[o.type].sti}/${o.slug}`;
 }
 
+/**
+ * Tittelen leder med «Smilefjes i …», som er det folk søker på. Antallet steder skiller siden fra Mattilsynets
+ * egen kommuneside («Smilefjes for Oslo») og sier at alle stedene er med.
+ */
 export function omradeTittel(o: Omrade): string {
   if (o.type === "kjede") return `${o.navn}: smilefjes på alle ${o.steder.length} steder`;
-  if (o.type === "fylke") return `Smilefjes i ${o.navn}`;
-  return o.visningsnavn !== o.navn ? `Smilefjes i ${o.navn} kommune, ${o.fylke}` : `Smilefjes i ${o.navn} kommune`;
+  const hvor = o.type === "kommune" && o.visningsnavn !== o.navn ? `${o.navn} kommune, ${o.fylke}` : o.navn;
+  return `Smilefjes i ${hvor}: ${tall(o.steder.length)} spisesteder og siste tilsyn`;
+}
+
+/** Overskriften på siden: søkeordet og navnet, siden tittelen alene ikke står på siden. */
+export function omradeH1(o: Omrade): string {
+  return o.type === "kjede" ? `Smilefjes hos ${o.navn}` : `Smilefjes i ${o.navn}`;
 }
 
 export function omradeMetadata(o: Omrade | null): Metadata {
   if (!o) return { title: "Fant ikke siden – Smilefjeskartet" };
   const smil = prosent(andel(o.ordinaer, "smil"));
-  const title = `${omradeTittel(o)} | Smilefjeskartet`;
+  const title = omradeTittel(o);
   const description =
     o.type === "kjede"
       ? `${smil} av Mattilsynets ordinære tilsyn hos ${o.navn} har endt med smil (Norge: ${prosent(andel(landFordeling(), "smil"))}). Se utviklingen og alle ${o.steder.length} stedene.`
@@ -105,6 +118,9 @@ export default function OmradeSide({ o }: { o: Omrade }) {
   const stedListe = o.type === "fylke" ? [] : stedTupler(o);
   const nylig = [...o.steder].sort((a, b) => sisteTilsyn(b).dato.localeCompare(sisteTilsyn(a).dato)).slice(0, 8);
   const gjengangere = flestAnmerkninger(o.steder, 2).slice(0, 6);
+  const stats = lokalStats(o.steder, sluttDato());
+  const anmerkningerAar = stats.sisteAar.strek + stats.sisteAar.sur;
+  const iNavn = o.type === "kjede" ? `hos ${o.navn}` : `i ${o.navn}`;
 
   const lokaleKategorier = o.type === "kommune" ? lokaleSiderFor(o.id, "kategori") : [];
   const lokaleStrok = o.type === "kommune" ? lokaleSiderFor(o.id, "strok") : [];
@@ -145,7 +161,7 @@ export default function OmradeSide({ o }: { o: Omrade }) {
             <p className="text-sm font-bold uppercase tracking-wide text-ink-soft">
               {tt.emoji} {o.type === "kommune" ? `Kommune${o.fylke ? ` i ${o.fylke}` : ""}` : o.type === "fylke" ? "Fylke" : "Kjede"}
             </p>
-            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{o.navn}</h1>
+            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{omradeH1(o)}</h1>
             <p className="text-lg text-ink-soft">
               <strong className="text-ink">{prosent(smil)}</strong> av de ordinære tilsynene har endt med smil
               {o.ordinaer.total > 0 && (
@@ -186,6 +202,28 @@ export default function OmradeSide({ o }: { o: Omrade }) {
           }
         />
       </dl>
+
+      <Seksjon
+        id="anmerkninger"
+        emoji="🚨"
+        tittel="Siste anmerkninger"
+        ingress={
+          <>
+            Mattilsynet har vært på {tall(o.tilsyn)} tilsyn hos {tall(o.steder.length)} serveringssteder {iNavn} siden 2016.{" "}
+            {stats.sisteAar.total === 0
+              ? "Det har ikke vært noen ordinære tilsyn de siste 12 månedene."
+              : anmerkningerAar === 0
+                ? `Alle de ${tall(stats.sisteAar.total)} ordinære tilsynene de siste 12 månedene endte med smil. 🎉`
+                : `De siste 12 månedene endte ${tall(stats.sisteAar.strek)} av ${tall(stats.sisteAar.total)} ordinære tilsyn med strekmunn og ${tall(stats.sisteAar.sur)} med sur munn. ${anmerkningerAar > stats.verste.length ? `Her er ${tall(stats.verste.length)} av dem` : "Her er de"}, sur munn først og så de nyeste.`}
+          </>
+        }
+      >
+        {stats.verste.length > 0 ? (
+          <TilsynListe liste={stats.verste} visKommune={o.type !== "kommune"} />
+        ) : (
+          <p className="text-sm">🎉 Ingen strekmunn eller sur munn {iNavn} de siste 12 månedene.</p>
+        )}
+      </Seksjon>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Seksjon
@@ -314,7 +352,10 @@ export default function OmradeSide({ o }: { o: Omrade }) {
             {stedListe.length <= HELE_LISTA_MAKS ? (
               <StedRader kolonner={3} rader={stedListe.map(stedRad)} />
             ) : (
-              <AlleSteder forste={stedListe.slice(0, FORSTE_RADER)} totalt={stedListe.length} kilde={`/${tt.sti}/${o.slug}/steder.json`} />
+              <div className="space-y-4">
+                <AlleSteder forste={stedListe.slice(0, FORSTE_RADER)} totalt={stedListe.length} kilde={`/${tt.sti}/${o.slug}/steder.json`} />
+                <StederSideNav o={o} />
+              </div>
             )}
           </Seksjon>
         </>

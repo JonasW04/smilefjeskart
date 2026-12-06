@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { DISPLAY, OG_SIZE, OgBrand, OgFrame, ogOptions, smileyImg } from "@/components/og";
-import { getSted } from "@/lib/server/data";
+import { finnSted } from "@/lib/server/data";
 import { SMILE_LABEL } from "@/lib/smile";
 import { kindFromKarakter } from "@/lib/smiley";
 import { andel, fordeling, formatDato, ordinaereKarakterer, prosent, sisteTilsyn } from "@/lib/stats";
@@ -11,7 +11,8 @@ export const contentType = "image/png";
 
 export default async function StedOgImage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const s = getSted(slug);
+  const funnet = finnSted(slug);
+  const s = funnet && funnet.type !== "flyttet" ? funnet.sted : null;
   const siste = s ? sisteTilsyn(s) : null;
   const kind = siste ? kindFromKarakter(siste.karakter) : "ukjent";
   const ord = s ? fordeling(ordinaereKarakterer(s)) : null;

@@ -61,7 +61,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add generated/steder.json generated/kilder generated/prediksjon.json generated/quiz.json public/data/kart.json public/tilsyn.geojson public/tilsyn-diff.json public/tilsyn-meta.json
+          git add generated/steder.json generated/tidligere.json generated/kilder generated/prediksjon.json generated/quiz.json public/data/kart.json public/tilsyn.geojson public/tilsyn-diff.json public/tilsyn-meta.json
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
@@ -81,3 +81,8 @@ jobs:
           VARSLING_FRA: ${{ secrets.VARSLING_FRA }}
           NEXT_PUBLIC_SITE_URL: https://smilefjeskartet.no
         run: npm run send:varsler
+
+      # Sist, så dataene og varslene alt er ute. Mattilsynet stanset publiseringen 17. november 2026 uten at
+      # nedlastingen feilet; dette gjør en slik stans synlig som en rød kjøring.
+      - name: Sjekk at det kommer nye tilsyn
+        run: npm run sjekk:ferskhet

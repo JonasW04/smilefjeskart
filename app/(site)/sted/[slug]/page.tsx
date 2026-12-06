@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import FordelingBar from "@/components/FordelingBar";
 import Smiley from "@/components/Smiley";
 import BildekortKnapp from "@/components/del/BildekortKnapp";
@@ -12,7 +12,7 @@ import { tall } from "@/lib/chart";
 import { KATEGORI_EMOJI, KATEGORI_NAVN } from "@/lib/classify";
 import { varslingLenke } from "@/lib/deling";
 import { KATEGORI_TEKST } from "@/lib/lokal";
-import { getDatasett, getSted, getSteder, kjedeFordeling, kjedeSteder, kommuneFordeling, landFordeling, naermeste } from "@/lib/server/data";
+import { finnSted, getDatasett, getSteder, kjedeFordeling, kjedeSteder, kommuneFordeling, landFordeling, naermeste } from "@/lib/server/data";
 import { kategoriSideFor, lokalUrlSti, strokSideFor } from "@/lib/server/lokal";
 import { fylkeSlugFraNr, getOmrade, kommuneSlug } from "@/lib/server/omrader";
 import { forhandsbygdeSteder, merkeEierLenke, merkeEierTekst, merkeMarkdown, merkeSnippet, stedBeskrivelse, stedBrodsmulerLd, stedLd, stedTittel } from "@/lib/seo";
@@ -36,10 +36,12 @@ const SITE = "https://smilefjeskartet.no";
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
-  const s = getSted(slug);
-  if (!s) return { title: "Fant ikke stedet – Smilefjeskartet" };
+  const funnet = finnSted(slug);
+  // Et flyttet sted sendes videre av siden selv, så metadataene trengs ikke.
+  if (!funnet || funnet.type === "flyttet") return { title: "Fant ikke stedet – Smilefjeskartet" };
+  const s = funnet.sted;
   const title = stedTittel(s, getDatasett().generert.slice(0, 10));
-  const description = stedBeskrivelse(s);
+  const description = `${funnet.type === "fjernet" ? "Ikke lenger i Mattilsynets smilefjesregister. " : ""}${stedBeskrivelse(s)}`;
   return {
     title,
     description,
@@ -58,8 +60,13 @@ const HERO_TEKST: Record<string, { tittel: string; undertekst: string; bg: strin
 
 export default async function StedSide({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
-  const s = getSted(slug);
-  if (!s) notFound();
+  const funnet = finnSted(slug);
+  if (!funnet) notFound();
+  // Samme tilsynsobjekt med nytt navn eller poststed: Google skal flytte rangeringen til den nye adressen.
+  if (funnet.type === "flyttet") permanentRedirect(`/sted/${funnet.slug}`);
+  const s = funnet.sted;
+  // Borte fra Mattilsynets data. Siden beholdes med siste kjente historikk, siden folk fortsatt søker på stedet.
+  const fjernet = funnet.type === "fjernet" ? funnet.fjernet : null;
 
   const iDag = getDatasett().generert.slice(0, 10);
   const siste = sisteTilsyn(s);
@@ -108,6 +115,13 @@ export default async function StedSide({ params }: { params: Promise<Params> }) 
         </ol>
       </nav>
 
+      {fjernet && (
+        <p role="status" className="card bg-paper-2 p-4 font-semibold">
+          🚪 {s.navn} er ikke lenger med i Mattilsynets smilefjesregister, og har manglet i dataene siden {formatDato(fjernet)}. Stedet kan
+          være nedlagt eller ha byttet eier. Historikken under er den siste vi har.
+        </p>
+      )}
+
       {/* Hero */}
       <section className={`card relative overflow-hidden ${hero.bg} p-5 sm:p-8`}>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
@@ -115,7 +129,12 @@ export default async function StedSide({ params }: { params: Promise<Params> }) 
             <Smiley kind={kind} size={132} label={kind === "ukjent" ? "Ukjent karakter" : SMILE_LABEL[kind]} />
           </div>
           <div className="min-w-0 space-y-3">
-            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{s.navn}</h1>
+            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+              {s.navn}
+              <span className="mt-1 block font-sans text-base font-bold tracking-normal text-ink-soft sm:text-lg">
+                Smilefjes og tilsyn fra Mattilsynet
+              </span>
+            </h1>
             <p className="text-lg text-ink-soft">
               {[s.adresse, [s.postnr, s.poststed].filter(Boolean).join(" ")].filter(Boolean).join(", ")}
             </p>
@@ -154,13 +173,13 @@ export default async function StedSide({ params }: { params: Promise<Params> }) 
           </div>
           <div className="flex flex-col gap-3 sm:items-end">
             <div className="flex flex-wrap gap-2 sm:justify-end">
-              {s.lat !== null && (
+              {s.lat !== null && !fjernet && (
                 <Link href={`/?sted=${encodeURIComponent(s.slug)}`} className="btn btn-primary">
                   🗺️ Vis på kartet
                 </Link>
               )}
               <DelKnapp etikett="🔗 Del resultat" tittel={s.navn} tekst={delTekst} url={`/sted/${s.slug}`} />
-              <BildekortKnapp slug={s.slug} navn={s.navn} />
+              {!fjernet && <BildekortKnapp slug={s.slug} navn={s.navn} />}
             </div>
             {s.lat !== null && s.lng !== null && (
               <Link href={varslingLenke({ lat: s.lat, lng: s.lng, navn: s.navn })} className="link text-sm">
@@ -171,7 +190,7 @@ export default async function StedSide({ params }: { params: Promise<Params> }) 
         </div>
       </section>
 
-      {rekke && (
+      {rekke && !fjernet && (
         <section className="card flex flex-col gap-4 bg-smil-soft p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6" aria-labelledby="eier-tittel">
           <span className="pop-in shrink-0 rotate-3 text-5xl" aria-hidden>🏆</span>
           <div className="min-w-0 flex-1 space-y-2">
@@ -350,26 +369,28 @@ export default async function StedSide({ params }: { params: Promise<Params> }) 
             </section>
           )}
 
-          <section id="merke" className="card scroll-mt-24 space-y-3 p-5" aria-labelledby="merke-tittel">
-            <h2 id="merke-tittel" className="font-display text-xl font-extrabold">Vis smilefjeset på nettsiden din</h2>
-            <p className="text-sm text-ink-soft">Driver du {s.navn}? Lim inn koden under på nettsiden deres. Merket oppdaterer seg selv når det kommer nye tilsyn.</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/sted/${s.slug}/merke.png`} alt={merkeAlt} width={220} height={56} loading="lazy" />
-            <Snutt tittel="HTML" kode={merkeSnippet(s)} />
-            <Snutt tittel="Markdown" kode={merkeMarkdown(s)} />
-            <p className="text-xs text-ink-soft">
-              WordPress: lim inn HTML-koden i en «Egendefinert HTML»-blokk. Squarespace: bruk en «Code»-blokk. Wix: «Bygg inn
-              HTML». Merket lenker til smilefjeskartet.no, så gjestene kan se hele historikken.
-            </p>
-            <DelKnapp
-              etikett="📨 Del merke-lenke til eier"
-              className="btn text-sm"
-              tittel={`Smilefjes-merke for ${s.navn}`}
-              tekst={merkeEierTekst(s, rekke?.siden ?? null)}
-              url={merkeEierLenke(s)}
-              kopierTekst
-            />
-          </section>
+          {!fjernet && (
+            <section id="merke" className="card scroll-mt-24 space-y-3 p-5" aria-labelledby="merke-tittel">
+              <h2 id="merke-tittel" className="font-display text-xl font-extrabold">Vis smilefjeset på nettsiden din</h2>
+              <p className="text-sm text-ink-soft">Driver du {s.navn}? Lim inn koden under på nettsiden deres. Merket oppdaterer seg selv når det kommer nye tilsyn.</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/sted/${s.slug}/merke.png`} alt={merkeAlt} width={220} height={56} loading="lazy" />
+              <Snutt tittel="HTML" kode={merkeSnippet(s)} />
+              <Snutt tittel="Markdown" kode={merkeMarkdown(s)} />
+              <p className="text-xs text-ink-soft">
+                WordPress: lim inn HTML-koden i en «Egendefinert HTML»-blokk. Squarespace: bruk en «Code»-blokk. Wix: «Bygg inn
+                HTML». Merket lenker til smilefjeskartet.no, så gjestene kan se hele historikken.
+              </p>
+              <DelKnapp
+                etikett="📨 Del merke-lenke til eier"
+                className="btn text-sm"
+                tittel={`Smilefjes-merke for ${s.navn}`}
+                tekst={merkeEierTekst(s, rekke?.siden ?? null)}
+                url={merkeEierLenke(s)}
+                kopierTekst
+              />
+            </section>
+          )}
         </aside>
       </div>
     </article>

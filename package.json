@@ -12,6 +12,7 @@
     "reclassify": "tsx scripts/reclassify.ts",
     "build:prediksjon": "tsx scripts/build-prediksjon.ts",
     "build:quiz": "tsx scripts/build-quiz.ts",
+    "sjekk:ferskhet": "tsx scripts/sjekk-ferskhet.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "send:varsler": "tsx scripts/send-varsler.ts",

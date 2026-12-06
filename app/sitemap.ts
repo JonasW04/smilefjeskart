@@ -5,6 +5,7 @@ import { fylker, kjeder, kommuner, type Omrade } from "@/lib/server/omrader";
 import { maaneder } from "@/lib/server/rapport";
 import { SITEMAP_IDER, type SitemapId } from "@/lib/seo";
 import { sisteTilsyn } from "@/lib/stats";
+import { antallSider } from "@/lib/stedliste";
 import type { Sted } from "@/lib/types";
 
 const SITE = "https://smilefjeskartet.no";
@@ -52,6 +53,15 @@ function omrader(): MetadataRoute.Sitemap {
     ...liste("fylke", fylker(), 0.7),
     ...liste("kommune", kommuner(), 0.7),
     ...liste("kjede", kjeder(), 0.6),
+    // Hele stedslista side for side for store kommuner og kjeder (se components/analyse/StederSide.tsx).
+    ...[...kommuner(), ...kjeder()].flatMap((o) =>
+      Array.from({ length: antallSider(o.steder.length) }, (_, i) => ({
+        url: `${SITE}/${o.type}/${o.slug}/steder/${i + 1}`,
+        lastModified: sistEndret(o),
+        changeFrequency: "weekly" as const,
+        priority: 0.4,
+      })),
+    ),
     ...lokaleSider().map((l) => ({
       url: `${SITE}${lokalUrlSti(l)}`,
       lastModified: sistEndret(l),
