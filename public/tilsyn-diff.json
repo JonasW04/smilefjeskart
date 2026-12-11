@@ -1,5 +1,19 @@
 [
   {
+    "generatedAt": "2026-12-11T22:44:27.428Z",
+    "previousDownload": "2026-12-10T21:43:03.630Z",
+    "summary": {
+      "previousTotal": 8536,
+      "currentTotal": 8536,
+      "newCount": 0,
+      "changedCount": 0,
+      "removedCount": 0
+    },
+    "newInspections": [],
+    "changedInspections": [],
+    "removedIds": []
+  },
+  {
     "generatedAt": "2026-12-10T21:43:03.630Z",
     "previousDownload": "2026-12-09T19:46:55.178Z",
     "summary": {
