@@ -1,13 +1,13 @@
 {
-  "lastDownload": "2026-12-15T00:02:16.732Z",
-  "totalFeatures": 8522,
+  "lastDownload": "2026-12-16T01:48:10.225Z",
+  "totalFeatures": 8516,
   "downloadHistory": [
     {
-      "downloadedAt": "2026-12-15T00:02:16.732Z",
-      "totalFeatures": 8522,
-      "newCount": 42,
-      "changedCount": 129,
-      "removedCount": 56
+      "downloadedAt": "2026-12-16T01:48:10.225Z",
+      "totalFeatures": 8516,
+      "newCount": 56,
+      "changedCount": 165,
+      "removedCount": 62
     }
   ]
 }
