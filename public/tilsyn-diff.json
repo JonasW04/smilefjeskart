@@ -1,5 +1,102 @@
 [
   {
+    "generatedAt": "2026-12-17T12:10:15.946Z",
+    "previousDownload": "2026-12-16T16:37:51.598Z",
+    "summary": {
+      "previousTotal": 8522,
+      "currentTotal": 8523,
+      "newCount": 3,
+      "changedCount": 3,
+      "removedCount": 2
+    },
+    "newInspections": [
+      {
+        "tilsynsobjektid": "Z2610211456294900128GBITS_Tilsynsobjekt",
+        "orgnummer": "938708037",
+        "navn": "Digg Pizza Lagunen",
+        "adresse": "Laguneveien 1, 5239, Rådal",
+        "dato": "16122026",
+        "karakter": 1,
+        "karakter1": -1,
+        "karakter2": 1,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z2610122106487810127OPMNZ_Tilsynsobjekt",
+        "orgnummer": "937209339",
+        "navn": "Fried Chicken AS",
+        "adresse": "Mælagata sør 5, 3716, Skien",
+        "dato": "16122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z2610221450074460127HMBXR_Tilsynsobjekt",
+        "orgnummer": "938725519",
+        "navn": "Joe & The Juice Vestkanten",
+        "adresse": "Loddefjordveien 2, 5171, Loddefjord",
+        "dato": "16122026",
+        "karakter": 1,
+        "karakter1": 0,
+        "karakter2": 1,
+        "karakter3": 0,
+        "karakter4": 1,
+        "status": "0"
+      }
+    ],
+    "changedInspections": [
+      {
+        "tilsynsobjektid": "Z1006062045181581189JNFOG_Tilsynsobjekt",
+        "orgnummer": "983177352",
+        "navn": "T.G.I. Fridays - Ole Bulls Plass",
+        "adresse": "Nedre Ole Bulls plass 4, 5012, Bergen",
+        "dato": "16122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z2601271103269882103KFZSZ_Tilsynsobjekt",
+        "orgnummer": "992099798",
+        "navn": "Thinthan Thaifood Halden",
+        "adresse": "Marcus Thranes gate 23, 1776, Halden",
+        "dato": "16122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "1"
+      },
+      {
+        "tilsynsobjektid": "Z1603041004353092025TZLAW_Tilsynsobjekt",
+        "orgnummer": "972141356",
+        "navn": "Vertshuset V-E6",
+        "adresse": "Skumsrudvegen 33, 2836, Biri",
+        "dato": "16122026",
+        "karakter": 1,
+        "karakter1": 0,
+        "karakter2": 1,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      }
+    ],
+    "removedIds": [
+      "Z2412231315379380127PLOKW_Tilsynsobjekt",
+      "Z2509191058579450127JWIJF_Tilsynsobjekt"
+    ]
+  },
+  {
     "generatedAt": "2026-12-16T16:37:51.598Z",
     "previousDownload": "2026-12-16T01:48:10.225Z",
     "summary": {
