@@ -1,5 +1,125 @@
 [
   {
+    "generatedAt": "2026-12-19T11:22:55.327Z",
+    "previousDownload": "2026-12-18T11:50:35.532Z",
+    "summary": {
+      "previousTotal": 8525,
+      "currentTotal": 8528,
+      "newCount": 3,
+      "changedCount": 5,
+      "removedCount": 0
+    },
+    "newInspections": [
+      {
+        "tilsynsobjektid": "Z2510161929325970127QUGAP_Tilsynsobjekt",
+        "orgnummer": "936205372",
+        "navn": "Koselig Tid",
+        "adresse": "Gudbrandsdalsvegen 2050, 2630, Ringebu",
+        "dato": "18122026",
+        "karakter": 2,
+        "karakter1": 0,
+        "karakter2": 2,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z2609081326451610128TJWFM_Tilsynsobjekt",
+        "orgnummer": "938377413",
+        "navn": "Sabrura Jekta",
+        "adresse": "Karlsøyvegen 12, 9015, Tromsø",
+        "dato": "17122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z2607221111346390128CCDNL_Tilsynsobjekt",
+        "orgnummer": "938053030",
+        "navn": "Sora Sushi",
+        "adresse": "Stortorget 4, 9008, Tromsø",
+        "dato": "17122026",
+        "karakter": 1,
+        "karakter1": 0,
+        "karakter2": 1,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      }
+    ],
+    "changedInspections": [
+      {
+        "tilsynsobjektid": "Z1711301219348090372PIXJV_Tilsynsobjekt",
+        "orgnummer": "971866845",
+        "navn": "Anni’s spisested",
+        "adresse": "Tomtegata 10, 2630, Ringebu",
+        "dato": "18122026",
+        "karakter": 1,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 1,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z1811201035274243252TMKDF_Tilsynsobjekt",
+        "orgnummer": "921779135",
+        "navn": "Hev",
+        "adresse": "Jernbanegata 10, 2630, Ringebu",
+        "dato": "18122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z2112091015249560128ZWDQJ_Tilsynsobjekt",
+        "orgnummer": "919504714",
+        "navn": "MS Vesterålen (Torget, Brygga Bistro, Explorer Lounge & Bar)",
+        "adresse": "Samuel Arnesens gate 5, 9008, Tromsø",
+        "dato": "17122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z1503271349263013207AWKSB_Tilsynsobjekt",
+        "orgnummer": "992620285",
+        "navn": "Ringebu pizza og kebab",
+        "adresse": "Jernbanegata 15, 2630, Ringebu",
+        "dato": "18122026",
+        "karakter": 2,
+        "karakter1": 2,
+        "karakter2": 0,
+        "karakter3": 2,
+        "karakter4": 1,
+        "status": "0"
+      },
+      {
+        "tilsynsobjektid": "Z1806110958286350383AXTDQ_Tilsynsobjekt",
+        "orgnummer": "919326433",
+        "navn": "Værfast",
+        "adresse": "Hanstadgata 7, 2630, Ringebu",
+        "dato": "18122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      }
+    ],
+    "removedIds": []
+  },
+  {
     "generatedAt": "2026-12-18T11:50:35.532Z",
     "previousDownload": "2026-12-17T12:10:15.946Z",
     "summary": {
