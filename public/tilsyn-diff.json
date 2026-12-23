@@ -1,5 +1,60 @@
 [
   {
+    "generatedAt": "2026-12-23T12:57:35.913Z",
+    "previousDownload": "2026-12-22T13:21:54.114Z",
+    "summary": {
+      "previousTotal": 8528,
+      "currentTotal": 8529,
+      "newCount": 1,
+      "changedCount": 2,
+      "removedCount": 0
+    },
+    "newInspections": [
+      {
+        "tilsynsobjektid": "7qas4",
+        "orgnummer": "934981111",
+        "navn": "Burger King Storgata Tromsø",
+        "adresse": "Storgata 84, 9008, Tromsø",
+        "dato": "22122026",
+        "karakter": 1,
+        "karakter1": 0,
+        "karakter2": 1,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "0"
+      }
+    ],
+    "changedInspections": [
+      {
+        "tilsynsobjektid": "Z1911220938488122024YHJMS_Tilsynsobjekt",
+        "orgnummer": "871765332",
+        "navn": "Hotell Frøya",
+        "adresse": "Rådhusgata 8, 7260, Sistranda",
+        "dato": "22122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 1,
+        "karakter3": 0,
+        "karakter4": 0,
+        "status": "1"
+      },
+      {
+        "tilsynsobjektid": "Z1210170958593113127VIVGR_Tilsynsobjekt",
+        "orgnummer": "998671876",
+        "navn": "Zhenjiang Restaurant",
+        "adresse": "Øvregate 4, 2380, Brumunddal",
+        "dato": "22122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 1,
+        "karakter4": 0,
+        "status": "1"
+      }
+    ],
+    "removedIds": []
+  },
+  {
     "generatedAt": "2026-12-22T13:21:54.114Z",
     "previousDownload": "2026-12-21T13:56:05.080Z",
     "summary": {
