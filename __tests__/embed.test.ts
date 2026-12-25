@@ -42,6 +42,13 @@ describe("sikkerhetshoder", () => {
     expect(h["X-Content-Type-Options"]).toBe("nosniff");
   });
 
+  it("åpner bare for Clarity på stedsider", async () => {
+    expect((await hoder("/sted/kafe"))["Content-Security-Policy"]).toContain("https://www.clarity.ms");
+    for (const sti of ["/", "/varsling", "/varsling/bekreftet", "/embed/kommune/oslo", "/sted/kafe/merke.png"]) {
+      expect((await hoder(sti))["Content-Security-Policy"]).not.toContain("clarity.ms");
+    }
+  });
+
   it("beholder innrammingssperren på resten av nettstedet", async () => {
     for (const sti of ["/", "/embed", "/kommune/oslo", "/rapport/2026-10", "/embedded", "/sted/embed"]) {
       const h = await hoder(sti);

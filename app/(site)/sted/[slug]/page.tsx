@@ -7,6 +7,7 @@ import BildekortKnapp from "@/components/del/BildekortKnapp";
 import DelKnapp from "@/components/del/DelKnapp";
 import KopierKnapp from "@/components/del/KopierKnapp";
 import StedSpaakort from "@/components/prediksjon/StedSpaakort";
+import FrivilligAnalyse from "@/components/sted/FrivilligAnalyse";
 import Tidslinje from "@/components/sted/Tidslinje";
 import { tall } from "@/lib/chart";
 import { KATEGORI_EMOJI, KATEGORI_NAVN } from "@/lib/classify";
@@ -189,6 +190,8 @@ export default async function StedSide({ params }: { params: Promise<Params> }) 
           </div>
         </div>
       </section>
+
+      {!fjernet && <FrivilligAnalyse key={s.slug} />}
 
       {rekke && !fjernet && (
         <section className="card flex flex-col gap-4 bg-smil-soft p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6" aria-labelledby="eier-tittel">
