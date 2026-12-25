@@ -3,6 +3,7 @@
 /** Systemets delingsark brukes bare på berøringsskjermer; på PC er det klønete og kopiering er raskere. */
 export function kanDeleNativt(data?: ShareData): boolean {
   if (typeof navigator === "undefined" || !navigator.share) return false;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
   if (!window.matchMedia("(pointer: coarse)").matches) return false;
   return !data || !navigator.canShare || navigator.canShare(data);
 }

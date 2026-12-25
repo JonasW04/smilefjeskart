@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dagensQuiz,
+  delingssammendrag,
   delingstekst,
   frysQuizer,
   kodQuizData,
@@ -11,6 +12,7 @@ import {
   osloDato,
   poengsum,
   QUIZ_LENGDE,
+  QUIZ_URL,
   quizKandidater,
   quizerForDatoer,
   quizKontekst,
@@ -221,21 +223,43 @@ describe("treffEmoji og delingstekst", () => {
     expect(poengsum(runder)).toBe(3);
   });
 
-  it("formaterer dagens resultat for deling", () => {
-    expect(delingstekst(runder)).toBe("😀😀😐😠😀 3/5 på dagens Smilefjes-quiz! smilefjeskartet.no/quiz");
+  it("formaterer dagens resultat for deling med og uten dato", () => {
+    expect(delingstekst(runder)).toBe(`😀😀😐😠😀 3/5 på dagens Smilefjes-quiz! ${QUIZ_URL}`);
+    expect(delingstekst(runder, { type: "dag", dato: "2026-12-25" })).toBe(
+      `😀😀😐😠😀 3/5 på dagens Smilefjes-quiz (25. des. 2026)! ${QUIZ_URL}`,
+    );
   });
 
   it("merker øvingsrunder med området", () => {
     expect(delingstekst(runder, { type: "ovelse", omrade: "Bergen" })).toBe(
-      "😀😀😐😠😀 3/5 på Smilefjes-quizen (øvingsrunde: Bergen)! smilefjeskartet.no/quiz",
+      `😀😀😐😠😀 3/5 på Smilefjes-quizen (øvingsrunde: Bergen)! ${QUIZ_URL}`,
     );
-    expect(delingstekst(runder, { type: "ovelse", omrade: null })).toBe("😀😀😐😠😀 3/5 på Smilefjes-quizen (øvingsrunde)! smilefjeskartet.no/quiz");
+    expect(delingstekst(runder, { type: "ovelse", omrade: null })).toBe(
+      `😀😀😐😠😀 3/5 på Smilefjes-quizen (øvingsrunde)! ${QUIZ_URL}`,
+    );
+  });
+
+  it("lager delingssammendrag uten lenke til delingsarket", () => {
+    expect(delingssammendrag(runder, { type: "dag", dato: "2026-12-25" })).toBe(
+      "😀😀😐😠😀 3/5 på dagens Smilefjes-quiz (25. des. 2026)!",
+    );
+    expect(delingssammendrag(runder)).toBe("😀😀😐😠😀 3/5 på dagens Smilefjes-quiz!");
+    expect(delingssammendrag(runder, { type: "ovelse", omrade: "Bergen" })).toBe(
+      "😀😀😐😠😀 3/5 på Smilefjes-quizen (øvingsrunde: Bergen)!",
+    );
+    expect(delingssammendrag(runder, { type: "ovelse", omrade: null })).toBe(
+      "😀😀😐😠😀 3/5 på Smilefjes-quizen (øvingsrunde)!",
+    );
+    expect(delingssammendrag(runder, { type: "dag", dato: "2026-12-25" })).not.toContain("smilefjeskartet.no");
   });
 
   it("røper ikke svarene: samme treff gir samme tekst uansett fasit", () => {
-    const smilRiktig = delingstekst(Array(5).fill({ fasit: "smil", gjett: "smil" }));
-    const surRiktig = delingstekst(Array(5).fill({ fasit: "sur", gjett: "sur" }));
+    const smilRiktig = delingstekst(Array(5).fill({ fasit: "smil", gjett: "smil" }), { type: "dag", dato: "2026-12-25" });
+    const surRiktig = delingstekst(Array(5).fill({ fasit: "sur", gjett: "sur" }), { type: "dag", dato: "2026-12-25" });
     expect(smilRiktig).toBe(surRiktig);
+    expect(delingssammendrag(Array(5).fill({ fasit: "smil", gjett: "smil" }), { type: "dag", dato: "2026-12-25" })).toBe(
+      delingssammendrag(Array(5).fill({ fasit: "sur", gjett: "sur" }), { type: "dag", dato: "2026-12-25" }),
+    );
   });
 });
 
