@@ -8,6 +8,8 @@ import StabelRader, { StabelForklaring, type StabelRad } from "@/components/anal
 import StedRader, { type StedRad } from "@/components/analyse/StedRader";
 import { pp, tall } from "@/lib/chart";
 import { MIN_KJEDE_12MND, MIN_KOMMUNE_MAANED, MIN_COMEBACK_DAGER, MIN_KOMMUNER_KAARING, maanedNavn, sitatTekst, smilEndringPp, type RapportTilsyn } from "@/lib/rapport";
+import { getDatasett } from "@/lib/server/data";
+import { sluttDato } from "@/lib/server/omrader";
 import { maaneder, rapport, type OmradeRad } from "@/lib/server/rapport";
 import { SMILE_LABEL, smileFromKarakter } from "@/lib/smile";
 import { kindFromKarakter } from "@/lib/smiley";
@@ -56,7 +58,7 @@ function tilsynRader(liste: RapportTilsyn[], visAnmerkninger: boolean): StedRad[
       kind: kindFromKarakter(r.tilsyn.karakter),
       label: s ? SMILE_LABEL[s] : "Ukjent",
       under: [r.sted.kommune ?? r.sted.poststed, visAnmerkninger ? r.anmerkninger.join(", ") : null, forrigeTekst(r)].filter(Boolean).join(" · "),
-      meta: formatDato(r.tilsyn.dato).replace(/ \d{4}$/, ""),
+      meta: formatDato(r.tilsyn.dato),
     };
   });
 }
@@ -81,6 +83,8 @@ export default async function RapportSide({ params }: { params: Promise<Params> 
   const snitt = andel(r.snitt12, "smil");
   const mndKort = r.navn.split(" ")[0];
   const sitat = sitatTekst(r, r.url);
+  const generertDato = formatDato(getDatasett().generert.slice(0, 10));
+  const sisteTilsynDato = formatDato(sluttDato());
   const [topp, ...flereComebacks] = r.comebacks;
   const toppFra = topp?.forrige ? smileFromKarakter(topp.forrige.karakter) : null;
 
@@ -163,11 +167,20 @@ export default async function RapportSide({ params }: { params: Promise<Params> 
           <div>
             <dt className="font-bold">Data</dt>
             <dd className="text-ink-soft">
-              Mattilsynets åpne tilsynsdata (
+              Mattilsynets åpne tilsynsdata på{" "}
+              <a
+                className="link"
+                href="https://data.norge.no/datasets/288aa74c-e3d3-492e-9ede-e71503b3bfd9"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                data.norge.no
+              </a>{" "}
+              (
               <a className="link" href="https://data.norge.no/nlod/no/2.0" target="_blank" rel="noopener noreferrer">
                 NLOD 2.0
               </a>
-              ). Smilefjeskartet er ikke tilknyttet Mattilsynet.
+              ), hentet {generertDato}, med siste tilsyn {sisteTilsynDato}. Smilefjeskartet er ikke tilknyttet Mattilsynet.
             </dd>
           </div>
           <div>
