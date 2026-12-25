@@ -1,18 +1,20 @@
 import { test, expect, type Page } from "@playwright/test";
+import { KART, type KartData } from "../lib/types";
 
 const nettsted = "https://smilefjeskartet.no";
 
-// Stans nye forespørsler før vi venter på pågående route.fetch/fulfill.
-// Ellers kan Playwright frigjøre svar mens Next.js fortsatt forhåndslaster.
+// La pågående route.fetch/fulfill fullføre før Playwright frigjør svarene.
+// Next.js kan fortsatt forhåndslaste lenker etter siste synlige endring.
 test.afterEach(async ({ page }) => {
-  await page.goto("about:blank");
-  await page.unrouteAll({ behavior: "wait" });
+  await page.waitForLoadState("networkidle");
 });
 
 async function klargjor(page: Page, baseURL: string) {
-  const svar = await page.request.get(new URL("/kommune/oslo", baseURL).href);
-  const sti = (await svar.text()).match(/href="(\/sted\/[a-z0-9-]+)"/)?.[1];
-  if (!sti) throw new Error("Fant ingen stedside");
+  const svar = await page.request.get(new URL("/data/kart.json", baseURL).href);
+  const kart: KartData = await svar.json();
+  const sted = kart.steder.find((rad) => Number.isFinite(rad[KART.LAT]) && Number.isFinite(rad[KART.LNG]));
+  if (!sted) throw new Error("Fant ingen steder med koordinater");
+  const sti = "/sted/" + sted[KART.SLUG];
   const kall: string[] = [];
   // Bruk lokal produksjonsbygg med riktig vertsnavn. Ingen forespørsler går til Microsoft.
   await page.route("**/*", async (route) => {
@@ -22,6 +24,7 @@ async function klargjor(page: Page, baseURL: string) {
       if (route.request().isNavigationRequest() && url.pathname === "/" && url.searchParams.has("sted")) {
         return route.fulfill({ contentType: "text/html", body: "<h1>Kart</h1>" });
       }
+      if (route.request().headers()["next-router-prefetch"]) return route.abort();
       const lokal = new URL(baseURL);
       lokal.pathname = url.pathname;
       lokal.search = url.search;
@@ -82,12 +85,17 @@ test("et aktivt opptak følger ikke med til varslingssiden", async ({ page, base
   expect(kall).toHaveLength(1);
 });
 
-for (const valg of ["uten svar", "avslag"]) {
+for (const valg of ["uten svar", "avslag", "ukjent sted"]) {
   test(`varsling får et nytt dokument uten Clarity etter ${valg}`, async ({ page, baseURL }) => {
     const { url, kall } = await klargjor(page, baseURL!);
-    await page.goto(url);
+    await page.goto(valg === "ukjent sted" ? nettsted + "/sted/finnes-ikke-for-test-404" : url);
     const invitasjon = page.getByText("Vil du hjelpe oss å forbedre stedsiden?");
-    await expect(invitasjon).toBeVisible();
+    if (valg === "ukjent sted") {
+      await expect(page.locator("h1")).toContainText("fant ikke stedet");
+      await expect(invitasjon).toHaveCount(0);
+    } else {
+      await expect(invitasjon).toBeVisible();
+    }
     if (valg === "avslag") {
       await invitasjon.click();
       await page.getByRole("button", { name: "Nei takk" }).click();
