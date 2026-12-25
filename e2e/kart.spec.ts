@@ -93,3 +93,46 @@ test.describe("Produksjonskart og MapLibre-arbeider", () => {
     await expect(klynge).toBeVisible();
   });
 });
+
+test.describe("StedPanel feilhåndtering", () => {
+  test("viser «Prøv igjen» og stedslenke ved HTTP 500 og laster stedet på nytt forsøk", async ({ page, request }) => {
+    const html = await (await request.get("/kommune/oslo")).text();
+    const match = html.match(/href="\/sted\/([^"]+)"/);
+    expect(match).not.toBeNull();
+    const slug = match![1];
+
+    let tillat = false;
+    await page.route("**/api/sted/*", (route) =>
+      tillat
+        ? route.continue()
+        : route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ feil: "Serverfeil" }) }),
+    );
+
+    await page.goto(`/?sted=${encodeURIComponent(slug)}`);
+
+    const panel = page.locator("aside");
+    await expect(panel.getByRole("alert")).toBeVisible({ timeout: 15_000 });
+    const provIgjen = panel.getByRole("button", { name: "Prøv igjen" });
+    await expect(provIgjen).toBeVisible();
+    const lenke = panel.getByRole("link", { name: "Åpne stedssiden →" });
+    await expect(lenke).toHaveAttribute("href", `/sted/${encodeURIComponent(slug)}`);
+
+    tillat = true;
+    await provIgjen.click();
+
+    await expect(panel.getByRole("heading", { level: 2 })).toBeVisible({ timeout: 15_000 });
+    await expect(provIgjen).toHaveCount(0);
+  });
+
+  test("viser ikke-funnet-melding uten «Prøv igjen» ved HTTP 404 og lenker til stedssiden", async ({ page }) => {
+    const slug = "finnes-ikke-test-slug";
+    await page.goto(`/?sted=${encodeURIComponent(slug)}`);
+
+    const panel = page.locator("aside");
+    await expect(panel.getByRole("status")).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByRole("button", { name: "Prøv igjen" })).toHaveCount(0);
+    const lenke = panel.getByRole("link", { name: "Åpne stedssiden →" });
+    await expect(lenke).toBeVisible();
+    await expect(lenke).toHaveAttribute("href", `/sted/${encodeURIComponent(slug)}`);
+  });
+});
