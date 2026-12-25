@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { DISPLAY, OG_SIZE, OgBrand, OgFrame, ogOptions, smileyImg } from "@/components/og";
+import { ogTitleStyle } from "@/lib/og-text";
 import { finnSted } from "@/lib/server/data";
 import { SMILE_LABEL } from "@/lib/smile";
 import { kindFromKarakter } from "@/lib/smiley";
@@ -16,14 +17,16 @@ export default async function StedOgImage({ params }: { params: Promise<{ slug: 
   const siste = s ? sisteTilsyn(s) : null;
   const kind = siste ? kindFromKarakter(siste.karakter) : "ukjent";
   const ord = s ? fordeling(ordinaereKarakterer(s)) : null;
+  const navn = s?.navn ?? "Ukjent sted";
+  const navnStil = ogTitleStyle(navn, "og");
 
   return new ImageResponse(
     (
       <OgFrame kind={kind}>
         <div style={{ display: "flex", transform: "rotate(-6deg)" }}>{smileyImg(kind, 300)}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", fontSize: s && s.navn.length > 28 ? 54 : 70, fontFamily: DISPLAY, lineHeight: 1.05, letterSpacing: -1.5 }}>
-            {s?.navn ?? "Ukjent sted"}
+          <div style={{ display: "flex", fontFamily: DISPLAY, lineHeight: 1.05, letterSpacing: -1.5, ...navnStil }}>
+            {navn}
           </div>
           {s && <div style={{ display: "flex", fontSize: 32, opacity: 0.75 }}>{[s.poststed, s.kommune !== s.poststed ? s.kommune : null].filter(Boolean).join(", ")}</div>}
           {siste && kind !== "ukjent" && (
