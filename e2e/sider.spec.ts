@@ -82,6 +82,78 @@ test.describe("Mobil og forside (#44)", () => {
     expect(scrollbar).toBe("thin");
   });
 
+  test("Kart, Ferskt og Varsling er synlige uten rulling på smale mobiler, og bunntekst-lenker er høye nok", async ({ page, request }) => {
+    const osloHtml = await (await request.get("/kommune/oslo")).text();
+    const stedMatch = osloHtml.match(/href="(\/sted\/[^"]+)"/);
+    expect(stedMatch).not.toBeNull();
+    const stedUrl = stedMatch![1];
+
+    for (const viewport of [
+      { width: 375, height: 667 },
+      { width: 360, height: 640 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto(stedUrl);
+
+      const header = await page.locator("header").first().boundingBox();
+      expect(header!.height).toBeLessThan(70);
+
+      const nav = page.getByRole("navigation", { name: "Hovedmeny" });
+      const meny = nav.locator("ul");
+      const scrollLeft = await meny.evaluate((ul) => ul.scrollLeft);
+      expect(scrollLeft).toBe(0);
+
+      const menyBox = (await meny.boundingBox())!;
+      const hoyreKnapp = nav.getByRole("button", { name: "Rull menyen til høyre" });
+      await expect(hoyreKnapp).toBeVisible();
+      await expect(nav.getByRole("button", { name: "Rull menyen til venstre" })).toBeHidden();
+      const hoyreBox = (await hoyreKnapp.boundingBox())!;
+
+      for (const navn of ["Kart", "Ferskt", "Varsling"]) {
+        const lenke = meny.getByRole("link", { name: navn });
+        await expect(lenke).toBeInViewport();
+        const boks = (await lenke.boundingBox())!;
+        expect(boks.x).toBeGreaterThanOrEqual(menyBox.x - 1);
+        expect(boks.x + boks.width).toBeLessThanOrEqual(hoyreBox.x + 2);
+      }
+
+      const footerLenker = page.locator("footer > div > ul a");
+      await expect(footerLenker).toHaveCount(9);
+      const hoyder = await footerLenker.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+      for (const hoyde of hoyder) {
+        expect(hoyde).toBeGreaterThanOrEqual(24);
+      }
+    }
+  });
+
+  test("rulleindikatorene oppdateres etter venstre og høyre rulleposisjon på mobil", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/kommune/bergen");
+
+    const nav = page.getByRole("navigation", { name: "Hovedmeny" });
+    const meny = nav.locator("ul");
+    const venstreKnapp = nav.getByRole("button", { name: "Rull menyen til venstre" });
+    const hoyreKnapp = nav.getByRole("button", { name: "Rull menyen til høyre" });
+
+    // «Kommuner» er sentrert i menyen, så det er lenker utenfor både venstre og høyre kant.
+    await expect(venstreKnapp).toBeVisible();
+    await expect(hoyreKnapp).toBeVisible();
+
+    // Rull helt til venstre kant.
+    await meny.evaluate((ul) => {
+      ul.scrollLeft = 0;
+    });
+    await expect(venstreKnapp).toBeHidden();
+    await expect(hoyreKnapp).toBeVisible();
+
+    // Rull helt til høyre kant.
+    await meny.evaluate((ul) => {
+      ul.scrollLeft = ul.scrollWidth;
+    });
+    await expect(hoyreKnapp).toBeHidden();
+    await expect(venstreKnapp).toBeVisible();
+  });
+
   test("forsiden har innhold og lenker i HTML-en før kartet er lastet", async ({ request }) => {
     const html = await (await request.get("/")).text();
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));

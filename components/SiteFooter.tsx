@@ -38,16 +38,16 @@ export default function SiteFooter() {
             ) · Adresser: Kartverket · Kart: OpenStreetMap
           </p>
         </div>
-        <ul className="flex flex-wrap gap-4 font-semibold sm:flex-col sm:gap-1 sm:text-right">
-          <li><Link className="link" href="/">Kart</Link></li>
-          <li><Link className="link" href="/siste">Ferskt fra Mattilsynet</Link></li>
-          <li><Link className="link" href="/quiz">Gjett smilefjeset</Link></li>
-          <li><Link className="link" href="/kommune">Alle kommuner</Link></li>
-          <li><Link className="link" href="/analyse">Analyse</Link></li>
-          <li><Link className="link" href="/rapport">Smilefjes-rapporten</Link></li>
-          <li><Link className="link" href="/prediksjon">Spåkula</Link></li>
-          <li><Link className="link" href="/varsling">Varsling</Link></li>
-          <li><Link className="link" href="/om">Om tjenesten</Link></li>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 font-semibold sm:flex-col sm:items-end sm:gap-1 sm:text-right">
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/">Kart</Link></li>
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/siste">Ferskt fra Mattilsynet</Link></li>
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/quiz">Gjett smilefjeset</Link></li>
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/kommune">Alle kommuner</Link></li>
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/analyse">Analyse</Link></li>
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/rapport">Smilefjes-rapporten</Link></li>
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/prediksjon">Spåkula</Link></li>
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/varsling">Varsling</Link></li>
+          <li><Link className="link inline-flex min-h-11 items-center py-2 sm:min-h-6 sm:py-1" href="/om">Om tjenesten</Link></li>
         </ul>
         <nav aria-label="Største byer" className="sm:col-span-2">
           <p className="mb-2 font-semibold text-ink">Smilefjes i de største byene</p>
