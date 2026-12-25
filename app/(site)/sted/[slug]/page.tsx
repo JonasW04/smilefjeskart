@@ -191,7 +191,7 @@ export default async function StedSide({ params }: { params: Promise<Params> }) 
         </div>
       </section>
 
-      {!fjernet && <FrivilligAnalyse key={s.slug} />}
+      <FrivilligAnalyse key={s.slug} aktiv={!fjernet} />
 
       {rekke && !fjernet && (
         <section className="card flex flex-col gap-4 bg-smil-soft p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6" aria-labelledby="eier-tittel">

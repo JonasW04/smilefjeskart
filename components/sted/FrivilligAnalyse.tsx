@@ -33,12 +33,32 @@ function stopp() {
   window.clarity?.("stop");
 }
 
-export default function FrivilligAnalyse() {
+export default function FrivilligAnalyse({ aktiv }: { aktiv: boolean }) {
   const synlig = useSyncExternalStore(abonner, kanDelta, () => false);
   const [valg, velg] = useState<"spør" | "ja" | "nei" | "feil">("spør");
 
+  // CSP følger dokumentet. En stedside kan laste Clarity, så en vanlig
+  // lenke ut av dokumentet må hente ny CSP også før eller etter et nei.
   useEffect(() => {
-    if (valg !== "ja" || !synlig || !kanDelta() || window.clarity) return;
+    const start = performance.getEntriesByType("navigation")[0];
+    if (!start || new URL(start.name).pathname !== location.pathname) return;
+
+    function byttDokument(e: MouseEvent) {
+      const lenke = e.target instanceof Element && e.target.closest("a[href]");
+      if (!(lenke instanceof HTMLAnchorElement) || lenke.origin !== location.origin ||
+          lenke.target === "_blank" || lenke.hasAttribute("download") || e.defaultPrevented ||
+          e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      if (lenke.pathname === location.pathname && lenke.search === location.search) return;
+      // La nettleseren følge lenken i stedet for Next.js-ruteren.
+      e.stopPropagation();
+      stopp();
+    }
+    window.addEventListener("click", byttDokument, true);
+    return () => window.removeEventListener("click", byttDokument, true);
+  }, []);
+
+  useEffect(() => {
+    if (!aktiv || valg !== "ja" || !synlig || !kanDelta() || window.clarity) return;
     const kø: Clarity = (...args) => { (kø.q ??= []).push(args); };
     window.clarity = kø;
     kø("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
@@ -48,37 +68,22 @@ export default function FrivilligAnalyse() {
     tag.src = "https://www.clarity.ms/tag/zyt5bbohc6";
     tag.onerror = () => velg("feil");
 
-    // Bytt dokument på interne lenker under opptak. Da kan ikke skriptet
-    // fortsette i neste Next.js-visning, for eksempel på varslingssiden.
-    function naviger(e: MouseEvent) {
-      const lenke = e.target instanceof Element && e.target.closest("a[href]");
-      if (!(lenke instanceof HTMLAnchorElement) || lenke.origin !== location.origin ||
-          lenke.target === "_blank" || lenke.hasAttribute("download") ||
-          e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      if (lenke.pathname === location.pathname && !lenke.search && lenke.hash) return;
-      e.preventDefault();
-      e.stopPropagation();
-      stopp();
-      location.assign(lenke.href);
-    }
     function avslutt() {
       stopp();
       velg("nei");
     }
-    window.addEventListener("click", naviger, true);
     window.addEventListener("popstate", avslutt);
     window.addEventListener("pagehide", avslutt);
     document.head.appendChild(tag);
     return () => {
-      window.removeEventListener("click", naviger, true);
       window.removeEventListener("popstate", avslutt);
       window.removeEventListener("pagehide", avslutt);
       tag.remove();
       stopp();
     };
-  }, [valg, synlig]);
+  }, [aktiv, valg, synlig]);
 
-  if (!synlig || valg === "nei") return null;
+  if (!aktiv || !synlig || valg === "nei") return null;
   if (valg === "feil") return <p role="status">Kunne ikke starte opptaket. Du kan bruke siden som vanlig.</p>;
   if (valg === "ja") {
     return (
