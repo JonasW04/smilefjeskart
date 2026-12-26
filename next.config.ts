@@ -1,14 +1,14 @@
 import type { NextConfig } from "next";
 
-/** Felles innholdssikkerhet; bare frame-ancestors (hvem som kan ramme inn siden) varierer. */
-function csp(frameAncestors: string): string {
+/** Bare stedsider kan laste Clarity etter et aktivt samtykke. */
+function csp(frameAncestors: string, sted = false): string {
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com",
+    "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com" + (sted ? " https://www.clarity.ms https://scripts.clarity.ms" : ""),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https://tiles.openfreemap.org data: blob:",
     "font-src 'self'",
-    "connect-src 'self' https://tiles.openfreemap.org https://vitals.vercel-insights.com https://va.vercel-scripts.com",
+    "connect-src 'self' https://tiles.openfreemap.org https://vitals.vercel-insights.com https://va.vercel-scripts.com" + (sted ? " https://*.clarity.ms" : ""),
     "worker-src 'self' blob:",
     "child-src 'self' blob:",
     `frame-ancestors ${frameAncestors}`,
@@ -49,6 +49,10 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "X-Content-Type-Options", value: "nosniff" },
         ],
+      },
+      {
+        source: "/sted/:slug",
+        headers: [{ key: "Content-Security-Policy", value: csp("'self'", true) }],
       },
       {
         // Widgetene er laget for å bygges inn på andres nettsider (iframe).
