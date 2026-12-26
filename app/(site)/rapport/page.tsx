@@ -3,9 +3,11 @@ import Link from "next/link";
 import Smiley from "@/components/Smiley";
 import { Flis } from "@/components/analyse/Deler";
 import { pp, tall } from "@/lib/chart";
-import { maanedNavn, smilEndringPp } from "@/lib/rapport";
+import { maanedNavn, RAPPORT_FORSINKELSE_DAGER, sitatTekst, smilEndringPp } from "@/lib/rapport";
+import { getDatasett } from "@/lib/server/data";
+import { sluttDato } from "@/lib/server/omrader";
 import { maanedSum, maaneder, rapport, SITE, sisteRapport } from "@/lib/server/rapport";
-import { andel, prosent } from "@/lib/stats";
+import { andel, formatDato, prosent } from "@/lib/stats";
 
 const title = "Smilefjes-rapporten – månedlig statistikk over Mattilsynets smilefjes | Smilefjeskartet";
 const description =
@@ -24,6 +26,8 @@ const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export default function RapportArkiv() {
   const siste = rapport(sisteRapport())!;
   const smil = andel(siste.ordinaer, "smil");
+  const generertDato = formatDato(getDatasett().generert.slice(0, 10));
+  const sisteTilsynDato = formatDato(sluttDato());
 
   const perAar = new Map<string, string[]>();
   for (const ym of [...maaneder()].reverse()) {
@@ -56,6 +60,7 @@ export default function RapportArkiv() {
         <h2 id="siste-tittel" className="font-display text-2xl font-extrabold">
           Siste rapport: {stor(siste.navn)}
         </h2>
+        <p className="text-sm text-ink-soft">{sitatTekst(siste, siste.url)}</p>
         <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Flis etikett="Ordinære tilsyn" verdi={tall(siste.ordinaer.total)} />
           <Flis etikett="Med smil" verdi={prosent(smil)} under={`${pp(smilEndringPp(siste.snitt12, siste.ordinaer))} mot snittet siste 12 mnd`} />
@@ -96,14 +101,59 @@ export default function RapportArkiv() {
         </div>
       </section>
 
-      <p className="text-sm text-ink-soft">
-        Tall fra Mattilsynets åpne tilsynsdata. En måned får rapport når Mattilsynet har publisert tilsynene for hele måneden. Vil du vise tallene
-        for kommunen din på egen nettside? Hver{" "}
-        <Link className="link" href="/kommune">
-          kommuneside
-        </Link>{" "}
-        har en widget du kan bygge inn.
-      </p>
+      <section aria-labelledby="kilder-tittel" className="card space-y-3 bg-paper-2 p-5 text-sm sm:p-6">
+        <h2 id="kilder-tittel" className="font-display text-xl font-extrabold">
+          Kilder og forklaring av tallene
+        </h2>
+        <ul className="space-y-2 text-ink-soft">
+          <li>
+            <strong className="text-ink">Ordinære tilsyn og oppfølging:</strong> Bare ordinære tilsyn med gyldig karakter teller i
+            månedsandelene. Oppfølgingstilsyn ender nesten alltid med smil og holdes utenfor.
+          </li>
+          <li>
+            <strong className="text-ink">Karakterskala:</strong> Smil er karakter 0 eller 1, strekmunn er 2, og sur munn er 3.
+          </li>
+          <li>
+            <strong className="text-ink">Sammenligningsgrunnlag:</strong> Hver måned sammenlignes mot landsgjennomsnittet de siste 12
+            månedene til og med rapportmåneden.
+          </li>
+          <li>
+            <strong className="text-ink">Publiseringsforsinkelse:</strong> En måned får egen rapport når datasettet har tilsyn minst{" "}
+            {RAPPORT_FORSINKELSE_DAGER} dager inn i måneden etter.
+          </li>
+          <li>
+            <strong className="text-ink">Kilder og datoer:</strong> Mattilsynets åpne tilsynsdata på{" "}
+            <a
+              className="link"
+              href="https://data.norge.no/datasets/288aa74c-e3d3-492e-9ede-e71503b3bfd9"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              data.norge.no
+            </a>{" "}
+            under{" "}
+            <a className="link" href="https://data.norge.no/nlod/no/2.0" target="_blank" rel="noopener noreferrer">
+              NLOD 2.0
+            </a>
+            . Datasett hentet {generertDato}, siste registrerte tilsyn {sisteTilsynDato}.
+          </li>
+          <li>
+            <strong className="text-ink">Videre lenker:</strong> Se langtidstrender på{" "}
+            <Link className="link" href="/analyse">
+              analysen
+            </Link>
+            , metode og begrensninger på{" "}
+            <Link className="link" href="/om">
+              om tjenesten
+            </Link>
+            , og innebyggbare tall på{" "}
+            <Link className="link" href="/kommune">
+              kommunesidene
+            </Link>
+            .
+          </li>
+        </ul>
+      </section>
     </article>
   );
 }
