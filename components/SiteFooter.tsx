@@ -54,13 +54,17 @@ export default function SiteFooter() {
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {store.map((k) => (
               <li key={k.id}>
-                <Link className="link" href={`/kommune/${k.slug}`} prefetch={false}>
+                <Link
+                  className="link inline-flex min-h-9 items-center py-1.5 sm:min-h-6 sm:py-0.5"
+                  href={`/kommune/${k.slug}`}
+                  prefetch={false}
+                >
                   {k.visningsnavn}
                 </Link>
               </li>
             ))}
             <li>
-              <Link className="link font-semibold" href="/kommune">
+              <Link className="link inline-flex min-h-9 items-center py-1.5 font-semibold sm:min-h-6 sm:py-0.5" href="/kommune">
                 Alle kommuner →
               </Link>
             </li>

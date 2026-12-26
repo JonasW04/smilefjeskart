@@ -17,8 +17,8 @@ export const NAV = [
 ] as const;
 
 const SCROLL_EPSILON = 2;
-// 28px knapp + 12px gradient-padding + 4px klaring til fokusring
-const CUE_CLEARANCE = 44;
+// 28px knapp + 12px gradient-padding (40px) + 5px fokusring + 3px luft
+const CUE_CLEARANCE = 48;
 // Tilsvarer p-1.5 (6px) slik at fokusringen ikke klippes ved ytterkantene
 const EDGE_PADDING = 6;
 
@@ -32,6 +32,8 @@ const EDGE_PADDING = 6;
 export default function NavLinks() {
   const path = usePathname();
   const ref = useRef<HTMLUListElement>(null);
+  const leftBtnRef = useRef<HTMLButtonElement>(null);
+  const rightBtnRef = useRef<HTMLButtonElement>(null);
   const [overflow, setOverflow] = useState({ left: false, right: false });
 
   const updateScrollState = useCallback(() => {
@@ -39,6 +41,13 @@ export default function NavLinks() {
     if (!ul) return;
     const left = ul.scrollLeft > SCROLL_EPSILON;
     const right = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - SCROLL_EPSILON;
+    // Hvis en fokusert rulleknapp forsvinner ved enden av rullingen, behold fokus i menyen.
+    if (!left && leftBtnRef.current && document.activeElement === leftBtnRef.current) {
+      ul.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
+    } else if (!right && rightBtnRef.current && document.activeElement === rightBtnRef.current) {
+      const links = ul.querySelectorAll<HTMLElement>("a");
+      links[links.length - 1]?.focus({ preventScroll: true });
+    }
     setOverflow((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
   }, []);
 
@@ -71,7 +80,7 @@ export default function NavLinks() {
   const scrollMenu = (direction: -1 | 1) => {
     const ul = ref.current;
     if (!ul) return;
-    const step = Math.max(140, Math.round(ul.clientWidth * 0.78));
+    const step = Math.max(140, Math.round(ul.clientWidth * 0.85));
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     ul.scrollBy({ left: direction * step, behavior: reduced ? "auto" : "smooth" });
   };
@@ -111,7 +120,9 @@ export default function NavLinks() {
       {overflow.left && (
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r from-paper via-paper/90 to-transparent pr-3">
           <button
+            ref={leftBtnRef}
             type="button"
+            tabIndex={-1}
             onClick={() => scrollMenu(-1)}
             aria-label="Rull menyen til venstre"
             className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-line/25 bg-paper/95 text-ink shadow-xs transition-colors hover:border-line hover:bg-card"
@@ -132,7 +143,7 @@ export default function NavLinks() {
       <ul
         ref={ref}
         onFocus={handleFocus}
-        className="relative -my-1.5 flex min-w-0 flex-1 scroll-px-11 items-center gap-1 overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:thin] pointer-coarse:[scrollbar-width:none] sm:gap-2 pointer-coarse:[&::-webkit-scrollbar]:hidden [&>li]:shrink-0 [&>li:first-child]:ml-auto"
+        className="relative -my-1.5 flex min-w-0 flex-1 scroll-px-12 items-center gap-1 overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:thin] pointer-coarse:[scrollbar-width:none] sm:gap-2 pointer-coarse:[&::-webkit-scrollbar]:hidden [&>li]:shrink-0 [&>li:first-child]:ml-auto"
       >
         {NAV.map((n) => {
           const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
@@ -158,7 +169,9 @@ export default function NavLinks() {
       {overflow.right && (
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l from-paper via-paper/90 to-transparent pl-3">
           <button
+            ref={rightBtnRef}
             type="button"
+            tabIndex={-1}
             onClick={() => scrollMenu(1)}
             aria-label="Rull menyen til høyre"
             className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-line/25 bg-paper/95 text-ink shadow-xs transition-colors hover:border-line hover:bg-card"
