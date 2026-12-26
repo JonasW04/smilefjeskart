@@ -92,11 +92,23 @@ test.describe("Mobil og forside (#44)", () => {
   test("/om viser åpne FAQ-svar, sjekkguide, forbehold og engelsk oppsummering i HTML-en", async ({ request }) => {
     const html = await (await request.get("/om")).text();
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
-    expect(main).not.toContain("<details");
-    expect(main).toContain("Slik sjekker du et spisested før du bestiller bord");
-    expect(main).toContain("Det dårligste området bestemmer smilefjeset.");
-    expect(main).toContain("In English");
-    for (const href of ["/", "/siste", "/kommune", "/analyse", "/rapport"]) expect(main).toContain(`href="${href}"`);
+    const utenScript = main.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+    expect(utenScript).not.toContain("<details");
+    expect(utenScript).toContain("Slik sjekker du et spisested før du bestiller bord");
+    expect(utenScript).toContain("Median tid til neste registrerte tilsyn");
+    expect(utenScript).toContain("In English");
+    for (const href of ["/", "/siste", "/kommune", "/analyse", "/rapport"]) expect(utenScript).toContain(`href="${href}"`);
+
+    const faqStart = utenScript.indexOf('aria-label="Spørsmål og svar"');
+    expect(faqStart).toBeGreaterThan(-1);
+    const faqSeksjon = utenScript.slice(faqStart, utenScript.indexOf("</section>", faqStart));
+    const artikler = faqSeksjon.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
+    expect(artikler).toHaveLength(5);
+    expect(artikler[0]).toContain("Det dårligste området bestemmer smilefjeset.");
+    expect(artikler[1]).toContain("Smil betyr ingen eller bare små brudd på regelverket.");
+    expect(artikler[2]).toContain("oppfølgingstilsyn i løpet av dager eller uker");
+    expect(artikler[3]).toContain("Mattilsynets åpne datasett (NLOD 2.0).");
+    expect(artikler[4]).toContain("Smilefjeskartet er et uavhengig prosjekt som bruker Mattilsynets åpne data.");
   });
 
   test("mørkt kart logger ikke at «circle-11» mangler", async ({ page }) => {

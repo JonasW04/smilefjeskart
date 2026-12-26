@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Smiley from "@/components/Smiley";
+import { slaaSammen } from "@/lib/analyse";
 import { analyse } from "@/lib/server/analyse";
-import { andel, formatDato, prosent } from "@/lib/stats";
+import { getSteder } from "@/lib/server/data";
+import { andel, formatDato, prosent, tomFordeling } from "@/lib/stats";
 
 const DATASET_URL = "https://data.norge.no/datasets/288aa74c-e3d3-492e-9ede-e71503b3bfd9";
 const NLOD_URL = "https://data.norge.no/nlod/no/2.0";
@@ -45,13 +47,15 @@ const FAQ = [
 
 export default function OmSide() {
   const a = analyse();
-  const { land, oppfolging } = a;
+  const { oppfolging } = a;
   const hentetDato = formatDato(a.generert.slice(0, 10));
   const nyesteTilsynDato = formatDato(a.sluttDato);
   const forsteAar = a.aar[0]?.aar ?? 2016;
-  const smilAndel = prosent(andel(land, "smil"));
-  const strekAndel = prosent(andel(land, "strek"));
-  const surAndel = prosent(andel(land, "sur"), 1);
+  const ordinaerFraForsteAar = a.aar.reduce((acc, rad) => slaaSammen(acc, rad.ordinaer), tomFordeling());
+  const stederPaaKart = getSteder().filter((s) => s.lat !== null && s.lng !== null).length;
+  const smilAndel = prosent(andel(ordinaerFraForsteAar, "smil"));
+  const strekAndel = prosent(andel(ordinaerFraForsteAar, "strek"));
+  const surAndel = prosent(andel(ordinaerFraForsteAar, "sur"), 1);
 
   const faqLd = {
     "@context": "https://schema.org",
@@ -71,9 +75,10 @@ export default function OmSide() {
         </div>
         <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Om Smilefjeskartet</h1>
         <p className="max-w-2xl text-lg text-ink-soft">
-          Alle Mattilsynets {a.antallTilsyn.toLocaleString("nb-NO")} smilefjestilsyn hos{" "}
-          {a.antallSteder.toLocaleString("nb-NO")} serveringssteder, samlet på ett kart. Hentet {hentetDato}, nyeste
-          tilsyn fra {nyesteTilsynDato}.
+          Datasettet dekker {a.antallTilsyn.toLocaleString("nb-NO")} smilefjestilsyn hos{" "}
+          {a.antallSteder.toLocaleString("nb-NO")} serveringssteder fra Mattilsynet, hvorav{" "}
+          {stederPaaKart.toLocaleString("nb-NO")} er plassert på kartet. Hentet {hentetDato}, nyeste tilsyn fra{" "}
+          {nyesteTilsynDato}.
         </p>
       </header>
 
@@ -103,14 +108,17 @@ export default function OmSide() {
           <h2 className="font-display text-2xl font-extrabold">Det viktigste tallet: ordinære tilsyn</h2>
           <p className="text-ink-soft">
             Nesten alle steder på kartet har smil akkurat nå. Det er ikke fordi alle er flinke, men fordi Mattilsynet
-            kommer tilbake raskt etter brudd: etter strekmunn kommer Mattilsynet typisk tilbake etter{" "}
-            <strong className="text-ink">{oppfolging.strek.medianDager} dager</strong> (median), og etter sur munn etter{" "}
-            <strong className="text-ink">{oppfolging.sur.medianDager} dager</strong>.
+            ofte kommer tilbake raskt etter brudd. Blant tilfellene som har et senere registrert tilsyn, er median tid
+            til neste registrerte tilsyn (både oppfølgings- og ordinære tilsyn){" "}
+            <strong className="text-ink">{oppfolging.strek.medianDager} dager</strong> etter strekmunn (n ={" "}
+            {oppfolging.strek.n.toLocaleString("nb-NO")}) og{" "}
+            <strong className="text-ink">{oppfolging.sur.medianDager} dager</strong> etter sur munn (n ={" "}
+            {oppfolging.sur.n.toLocaleString("nb-NO")}).
           </p>
           <p className="text-ink-soft">
             Derfor ser vi også på de vanlige, uanmeldte kontrollene. Blant{" "}
             <strong className="text-ink">
-              {land.total.toLocaleString("nb-NO")} ordinære tilsyn ({forsteAar}–{nyesteTilsynDato})
+              {ordinaerFraForsteAar.total.toLocaleString("nb-NO")} ordinære tilsyn ({forsteAar}–{nyesteTilsynDato})
             </strong>{" "}
             endte <strong className="text-ink">{smilAndel}</strong> med smil (karakter 0–1),{" "}
             <strong className="text-ink">{strekAndel}</strong> med strekmunn (karakter 2) og{" "}
@@ -135,21 +143,27 @@ export default function OmSide() {
 
         <div className="flex flex-col justify-between gap-3 rounded-xl border-2 border-line bg-paper-2 p-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-sm font-bold">Median tid til oppfølgingstilsyn</p>
-            <p className="text-sm text-ink-soft">Hvor raskt Mattilsynet kommer tilbake når det avdekkes brudd:</p>
+            <p className="text-sm font-bold">Median tid til neste registrerte tilsyn</p>
+            <p className="text-sm text-ink-soft">
+              Gjelder kun tilfeller med et senere registrert tilsyn (inkluderer både oppfølgings- og ordinære tilsyn):
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className="chip bg-strek-soft font-bold">{oppfolging.strek.medianDager} dager etter strekmunn</span>
-            <span className="chip bg-sur-soft font-bold">{oppfolging.sur.medianDager} dager etter sur munn</span>
+            <span className="chip bg-strek-soft font-bold">
+              {oppfolging.strek.medianDager} dager etter strekmunn (n = {oppfolging.strek.n.toLocaleString("nb-NO")})
+            </span>
+            <span className="chip bg-sur-soft font-bold">
+              {oppfolging.sur.medianDager} dager etter sur munn (n = {oppfolging.sur.n.toLocaleString("nb-NO")})
+            </span>
           </div>
         </div>
 
         <div className="border-t-2 border-line/15 pt-4">
           <p className="text-sm text-ink-soft">
             <strong className="text-ink">Viktig om datagrunnlaget:</strong> Mattilsynet publiserer nye
-            tilsynsrapporter med noe forsinkelse etter selve besøket. Enkelte steder kan ha eldre dato for siste tilsyn
-            dersom det er lenge siden forrige kontroll, og steder som er lagt ned eller har byttet navn fjernes
-            fortløpende fra det aktive datasettet.
+            tilsynsrapporter med noe forsinkelse etter selve besøket, og enkelte steder kan ha eldre dato for siste
+            tilsyn dersom det er lenge siden forrige kontroll. Steder som bytter navn kan fortsatt være aktive på en ny
+            URL, og at et sted forsvinner fra datasettet betyr ikke alene at stedet er lagt ned.
           </p>
         </div>
       </section>
@@ -251,9 +265,10 @@ export default function OmSide() {
         <div className="space-y-1.5">
           <h2 className="font-display text-xl font-extrabold">In English</h2>
           <p className="max-w-xl text-sm text-ink-soft">
-            Smilefjeskartet maps Mattilsynet&apos;s public restaurant and café hygiene inspections across Norway, covering{" "}
-            {a.antallTilsyn.toLocaleString("en-US")} inspections at {a.antallSteder.toLocaleString("en-US")} venues.
-            Explore the interactive{" "}
+            Smilefjeskartet presents Mattilsynet&apos;s public restaurant and café hygiene inspection dataset across
+            Norway, covering {a.antallTilsyn.toLocaleString("en-US")} inspections at{" "}
+            {a.antallSteder.toLocaleString("en-US")} venues ({stederPaaKart.toLocaleString("en-US")} plotted on the
+            map). Explore the interactive{" "}
             <Link className="link" href="/">
               map
             </Link>
