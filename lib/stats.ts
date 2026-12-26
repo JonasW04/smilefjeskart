@@ -36,6 +36,10 @@ export function dagerMellom(isoA: string, isoB: string): number {
   return Math.round((Date.parse(isoB) - Date.parse(isoA)) / 86_400_000);
 }
 
+export function erGammeltTilsyn(dato: string, iDag: string): boolean {
+  return dagerMellom(dato, iDag) > 730;
+}
+
 export type StedStats = {
   antall: number;
   forste: string;
