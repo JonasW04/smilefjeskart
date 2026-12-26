@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Smiley from "@/components/Smiley";
-import { getDatasett, landFordeling } from "@/lib/server/data";
+import { analyse } from "@/lib/server/analyse";
 import { andel, formatDato, prosent } from "@/lib/stats";
+
+const DATASET_URL = "https://data.norge.no/datasets/288aa74c-e3d3-492e-9ede-e71503b3bfd9";
+const NLOD_URL = "https://data.norge.no/nlod/no/2.0";
 
 const TITTEL = "Om Smilefjeskartet – slik leser du smilefjesene";
 const BESKRIVELSE =
@@ -41,8 +44,15 @@ const FAQ = [
 ];
 
 export default function OmSide() {
-  const d = getDatasett();
-  const land = landFordeling();
+  const a = analyse();
+  const { land, oppfolging } = a;
+  const hentetDato = formatDato(a.generert.slice(0, 10));
+  const nyesteTilsynDato = formatDato(a.sluttDato);
+  const forsteAar = a.aar[0]?.aar ?? 2016;
+  const smilAndel = prosent(andel(land, "smil"));
+  const strekAndel = prosent(andel(land, "strek"));
+  const surAndel = prosent(andel(land, "sur"), 1);
+
   const faqLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -53,63 +63,176 @@ export default function OmSide() {
     <div className="mx-auto max-w-3xl space-y-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
 
-      <header className="space-y-3">
-        <div className="flex gap-2" aria-hidden>
+      <header className="flex flex-col items-center gap-4 pt-2 text-center">
+        <div className="flex items-center justify-center gap-3" aria-hidden>
           <span className="pop-in -rotate-6"><Smiley kind="smil" size={56} /></span>
           <span className="pop-in rotate-3" style={{ animationDelay: "80ms" }}><Smiley kind="strek" size={56} /></span>
           <span className="pop-in -rotate-3" style={{ animationDelay: "160ms" }}><Smiley kind="sur" size={56} /></span>
         </div>
         <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Om Smilefjeskartet</h1>
-        <p className="text-lg text-ink-soft">
-          Alle Mattilsynets {d.antallTilsyn.toLocaleString("nb-NO")} smilefjestilsyn hos{" "}
-          {d.steder.length.toLocaleString("nb-NO")} serveringssteder, samlet på ett kart. Oppdatert {formatDato(d.generert.slice(0, 10))}.
+        <p className="max-w-2xl text-lg text-ink-soft">
+          Alle Mattilsynets {a.antallTilsyn.toLocaleString("nb-NO")} smilefjestilsyn hos{" "}
+          {a.antallSteder.toLocaleString("nb-NO")} serveringssteder, samlet på ett kart. Hentet {hentetDato}, nyeste
+          tilsyn fra {nyesteTilsynDato}.
         </p>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-3" aria-label="Smilefjesene">
+      <section className="grid gap-4 sm:grid-cols-3" aria-label="Karakterskalaen for smilefjestilsyn">
         {(
           [
-            ["smil", "Smil", "Ingen eller små brudd på regelverket.", "bg-smil-soft"],
-            ["strek", "Strekmunn", "Brudd som må følges opp.", "bg-strek-soft"],
-            ["sur", "Sur munn", "Alvorlige brudd på regelverket.", "bg-sur-soft"],
+            ["smil", "0–1", "Smil · karakter 0–1", "Ingen eller små brudd på regelverket.", "bg-smil-soft"],
+            ["strek", "2", "Strekmunn · karakter 2", "Brudd som må følges opp.", "bg-strek-soft"],
+            ["sur", "3", "Sur munn · karakter 3", "Alvorlige brudd på regelverket.", "bg-sur-soft"],
           ] as const
-        ).map(([k, tittel, tekst, bg]) => (
-          <div key={k} className={`card ${bg} p-4`}>
-            <Smiley kind={k} size={48} />
-            <p className="mt-2 font-display text-xl font-extrabold">{tittel}</p>
-            <p className="text-sm text-ink-soft">{tekst}</p>
+        ).map(([k, karakter, tittel, tekst, bg]) => (
+          <article key={k} className={`card ${bg} flex flex-col gap-3 p-5`}>
+            <div className="flex items-center justify-between gap-2">
+              <Smiley kind={k} size={44} />
+              <span className="chip text-xs font-bold">{karakter}</span>
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-extrabold leading-snug">{tittel}</h2>
+              <p className="mt-1 text-sm text-ink-soft">{tekst}</p>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section className="card space-y-5 p-5 sm:p-7">
+        <div className="space-y-2">
+          <h2 className="font-display text-2xl font-extrabold">Det viktigste tallet: ordinære tilsyn</h2>
+          <p className="text-ink-soft">
+            Nesten alle steder på kartet har smil akkurat nå. Det er ikke fordi alle er flinke, men fordi Mattilsynet
+            kommer tilbake raskt etter brudd: etter strekmunn kommer Mattilsynet typisk tilbake etter{" "}
+            <strong className="text-ink">{oppfolging.strek.medianDager} dager</strong> (median), og etter sur munn etter{" "}
+            <strong className="text-ink">{oppfolging.sur.medianDager} dager</strong>.
+          </p>
+          <p className="text-ink-soft">
+            Derfor ser vi også på de vanlige, uanmeldte kontrollene. Blant{" "}
+            <strong className="text-ink">
+              {land.total.toLocaleString("nb-NO")} ordinære tilsyn ({forsteAar}–{nyesteTilsynDato})
+            </strong>{" "}
+            endte <strong className="text-ink">{smilAndel}</strong> med smil (karakter 0–1),{" "}
+            <strong className="text-ink">{strekAndel}</strong> med strekmunn (karakter 2) og{" "}
+            <strong className="text-ink">{surAndel}</strong> med sur munn (karakter 3).
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border-2 border-line bg-smil-soft p-4 text-center">
+            <p className="font-display text-3xl font-extrabold">{smilAndel}</p>
+            <p className="mt-1 text-sm font-bold text-ink-soft">smil (0–1)</p>
           </div>
-        ))}
+          <div className="rounded-xl border-2 border-line bg-strek-soft p-4 text-center">
+            <p className="font-display text-3xl font-extrabold">{strekAndel}</p>
+            <p className="mt-1 text-sm font-bold text-ink-soft">strekmunn (2)</p>
+          </div>
+          <div className="rounded-xl border-2 border-line bg-sur-soft p-4 text-center">
+            <p className="font-display text-3xl font-extrabold">{surAndel}</p>
+            <p className="mt-1 text-sm font-bold text-ink-soft">sur munn (3)</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between gap-3 rounded-xl border-2 border-line bg-paper-2 p-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-sm font-bold">Median tid til oppfølgingstilsyn</p>
+            <p className="text-sm text-ink-soft">Hvor raskt Mattilsynet kommer tilbake når det avdekkes brudd:</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <span className="chip bg-strek-soft font-bold">{oppfolging.strek.medianDager} dager etter strekmunn</span>
+            <span className="chip bg-sur-soft font-bold">{oppfolging.sur.medianDager} dager etter sur munn</span>
+          </div>
+        </div>
+
+        <div className="border-t-2 border-line/15 pt-4">
+          <p className="text-sm text-ink-soft">
+            <strong className="text-ink">Viktig om datagrunnlaget:</strong> Mattilsynet publiserer nye
+            tilsynsrapporter med noe forsinkelse etter selve besøket. Enkelte steder kan ha eldre dato for siste tilsyn
+            dersom det er lenge siden forrige kontroll, og steder som er lagt ned eller har byttet navn fjernes
+            fortløpende fra det aktive datasettet.
+          </p>
+        </div>
       </section>
 
-      <section className="card space-y-3 p-5 sm:p-6">
-        <h2 className="font-display text-2xl font-extrabold">Det viktigste tallet: ordinære tilsyn</h2>
-        <p>
-          Nesten alle steder på kartet har smil akkurat nå. Det er ikke fordi alle er flinke, men fordi Mattilsynet
-          kommer tilbake raskt etter et dårlig resultat: etter strekmunn går det typisk rundt <strong>10 dager</strong> til
-          neste tilsyn, etter sur munn bare <strong>3 dager</strong>.
-        </p>
-        <p>
-          Derfor viser vi også hvordan det gikk ved de <strong>ordinære tilsynene</strong>, altså de vanlige, uanmeldte
-          besøkene. I hele Norge endte <strong>{prosent(andel(land, "smil"))}</strong> av dem med smil,{" "}
-          <strong>{prosent(andel(land, "strek"))}</strong> med strekmunn og <strong>{prosent(andel(land, "sur"), 1)}</strong> med sur munn.
-        </p>
+      <section className="card space-y-5 p-5 sm:p-7">
+        <h2 className="font-display text-2xl font-extrabold">Slik sjekker du et spisested før du bestiller bord</h2>
+        <ol className="space-y-4">
+          <li className="flex items-start gap-3.5">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-line bg-paper-2 font-display text-sm font-extrabold">
+              1
+            </span>
+            <p className="text-ink-soft">
+              Søk opp restauranten eller zoom inn på nabolaget ditt i{" "}
+              <Link className="link" href="/">
+                Kart
+              </Link>{" "}
+              for å se gjeldende smilefjes, historikk og dato for siste tilsyn.
+            </p>
+          </li>
+          <li className="flex items-start gap-3.5">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-line bg-paper-2 font-display text-sm font-extrabold">
+              2
+            </span>
+            <p className="text-ink-soft">
+              Sjekk de aller nyeste kontrollene i{" "}
+              <Link className="link" href="/siste">
+                Ferskt
+              </Link>
+              , eller utforsk lokale resultater i{" "}
+              <Link className="link" href="/kommune">
+                Kommuner
+              </Link>
+              .
+            </p>
+          </li>
+          <li className="flex items-start gap-3.5">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-line bg-paper-2 font-display text-sm font-extrabold">
+              3
+            </span>
+            <p className="text-ink-soft">
+              Se utvikling over tid og nasjonale mønstre i{" "}
+              <Link className="link" href="/analyse">
+                Analyse
+              </Link>{" "}
+              og månedsoversikten i{" "}
+              <Link className="link" href="/rapport">
+                Rapport
+              </Link>
+              .
+            </p>
+          </li>
+          <li className="flex items-start gap-3.5">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-line bg-paper-2 font-display text-sm font-extrabold">
+              4
+            </span>
+            <p className="text-ink-soft">
+              Vil du ettergå rådataene? Alt bygger på Mattilsynets åpne datasett på{" "}
+              <a className="link" href={DATASET_URL} target="_blank" rel="noopener noreferrer">
+                data.norge.no
+              </a>
+              , tilgjengeliggjort under{" "}
+              <a className="link" href={NLOD_URL} target="_blank" rel="noopener noreferrer">
+                NLOD 2.0
+              </a>
+              .
+            </p>
+          </li>
+        </ol>
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-4" aria-label="Spørsmål og svar">
         <h2 className="font-display text-2xl font-extrabold">Spørsmål og svar</h2>
-        {FAQ.map((f) => (
-          <details key={f.q} className="card group p-4 open:bg-accent-soft/40">
-            <summary className="cursor-pointer list-none font-bold marker:hidden">
-              <span className="mr-2 inline-block transition-transform group-open:rotate-90" aria-hidden>▸</span>
-              {f.q}
-            </summary>
-            <p className="mt-2 text-ink-soft">{f.a}</p>
-          </details>
-        ))}
+        <div className="space-y-3">
+          {FAQ.map((f) => (
+            <article key={f.q} className="card space-y-2 p-5 sm:p-6">
+              <h3 className="font-display text-lg font-extrabold">{f.q}</h3>
+              <p className="text-ink-soft">{f.a}</p>
+            </article>
+          ))}
+        </div>
       </section>
 
-      <section className="card space-y-2 bg-paper-2 p-5">
+      <section className="card space-y-2 p-5 sm:p-6">
         <h2 className="font-display text-xl font-extrabold">Fant du en feil?</h2>
         <p className="text-ink-soft">
           Står et sted på feil sted på kartet, eller har kjeden blitt feil? Meld fra på{" "}
@@ -122,9 +245,32 @@ export default function OmSide() {
           </a>
           .
         </p>
-        <p>
-          <Link href="/" className="btn mt-2">🗺️ Til kartet</Link>
-        </p>
+      </section>
+
+      <section className="card flex flex-col justify-between gap-4 bg-paper-2 p-5 sm:flex-row sm:items-center sm:p-6" lang="en">
+        <div className="space-y-1.5">
+          <h2 className="font-display text-xl font-extrabold">In English</h2>
+          <p className="max-w-xl text-sm text-ink-soft">
+            Smilefjeskartet maps Mattilsynet&apos;s public restaurant and café hygiene inspections across Norway, covering{" "}
+            {a.antallTilsyn.toLocaleString("en-US")} inspections at {a.antallSteder.toLocaleString("en-US")} venues.
+            Explore the interactive{" "}
+            <Link className="link" href="/">
+              map
+            </Link>
+            , compare{" "}
+            <Link className="link" href="/kommune">
+              municipalities
+            </Link>
+            , or browse{" "}
+            <Link className="link" href="/siste">
+              recent inspections
+            </Link>{" "}
+            before you dine.
+          </p>
+        </div>
+        <Link href="/" className="btn shrink-0" lang="nb">
+          🗺️ Til kartet
+        </Link>
       </section>
     </div>
   );

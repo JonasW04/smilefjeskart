@@ -89,6 +89,16 @@ test.describe("Mobil og forside (#44)", () => {
     expect(main).toContain("Teller smilefjes");
   });
 
+  test("/om viser åpne FAQ-svar, sjekkguide, forbehold og engelsk oppsummering i HTML-en", async ({ request }) => {
+    const html = await (await request.get("/om")).text();
+    const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+    expect(main).not.toContain("<details");
+    expect(main).toContain("Slik sjekker du et spisested før du bestiller bord");
+    expect(main).toContain("Det dårligste området bestemmer smilefjeset.");
+    expect(main).toContain("In English");
+    for (const href of ["/", "/siste", "/kommune", "/analyse", "/rapport"]) expect(main).toContain(`href="${href}"`);
+  });
+
   test("mørkt kart logger ikke at «circle-11» mangler", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     const advarsler: string[] = [];
