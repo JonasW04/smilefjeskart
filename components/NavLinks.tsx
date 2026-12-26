@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type FocusEvent, useCallback, useEffect, useRef, useState } from "react";
 
 export const NAV = [
   { href: "/", label: "Kart", emoji: "🗺️" },
@@ -17,6 +17,10 @@ export const NAV = [
 ] as const;
 
 const SCROLL_EPSILON = 2;
+// 28px knapp + 12px gradient-padding + 4px klaring til fokusring
+const CUE_CLEARANCE = 44;
+// Tilsvarer p-1.5 (6px) slik at fokusringen ikke klippes ved ytterkantene
+const EDGE_PADDING = 6;
 
 /**
  * Menyen er én rad på alle skjermbredder. Når den ikke får plass, kan den rulles sidelengs,
@@ -67,9 +71,39 @@ export default function NavLinks() {
   const scrollMenu = (direction: -1 | 1) => {
     const ul = ref.current;
     if (!ul) return;
-    const step = Math.max(140, Math.round(ul.clientWidth * 0.65));
+    const step = Math.max(140, Math.round(ul.clientWidth * 0.78));
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     ul.scrollBy({ left: direction * step, behavior: reduced ? "auto" : "smooth" });
+  };
+
+  // Sørg for at lenken som får tastaturfokus rulles klar av venstre/høyre rulleknapp og fokusringen forblir synlig.
+  const handleFocus = (e: FocusEvent<HTMLUListElement>) => {
+    const ul = ref.current;
+    const target = e.target as HTMLElement | null;
+    if (!ul || !target || target === ul || ul.scrollWidth <= ul.clientWidth) return;
+
+    const ulRect = ul.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const currentScroll = ul.scrollLeft;
+    const maxScroll = ul.scrollWidth - ul.clientWidth;
+    const targetLeftInUl = currentScroll + (targetRect.left - ulRect.left);
+    const targetRightInUl = currentScroll + (targetRect.right - ulRect.left);
+
+    const leftClearance = targetLeftInUl <= CUE_CLEARANCE ? EDGE_PADDING : CUE_CLEARANCE;
+    const rightClearance = targetRightInUl >= ul.scrollWidth - CUE_CLEARANCE ? EDGE_PADDING : CUE_CLEARANCE;
+
+    let nextScroll = currentScroll;
+    if (targetLeftInUl - currentScroll < leftClearance) {
+      nextScroll = targetLeftInUl - leftClearance;
+    } else if (targetRightInUl - currentScroll > ul.clientWidth - rightClearance) {
+      nextScroll = targetRightInUl - (ul.clientWidth - rightClearance);
+    }
+
+    nextScroll = Math.max(0, Math.min(maxScroll, nextScroll));
+    if (Math.abs(nextScroll - currentScroll) > 0.5) {
+      ul.scrollLeft = nextScroll;
+    }
+    updateScrollState();
   };
 
   return (
@@ -97,7 +131,8 @@ export default function NavLinks() {
 
       <ul
         ref={ref}
-        className="relative -my-1.5 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:thin] pointer-coarse:[scrollbar-width:none] sm:gap-2 pointer-coarse:[&::-webkit-scrollbar]:hidden [&>li]:shrink-0 [&>li:first-child]:ml-auto"
+        onFocus={handleFocus}
+        className="relative -my-1.5 flex min-w-0 flex-1 scroll-px-11 items-center gap-1 overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:thin] pointer-coarse:[scrollbar-width:none] sm:gap-2 pointer-coarse:[&::-webkit-scrollbar]:hidden [&>li]:shrink-0 [&>li:first-child]:ml-auto"
       >
         {NAV.map((n) => {
           const active = n.href === "/" ? path === "/" : path.startsWith(n.href);

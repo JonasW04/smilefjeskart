@@ -117,12 +117,62 @@ test.describe("Mobil og forside (#44)", () => {
         expect(boks.x + boks.width).toBeLessThanOrEqual(hoyreBox.x + 2);
       }
 
+      // «Rapport» skal kunne nås via høyre rulleknapp på smale skjermer.
+      await hoyreKnapp.click();
+      const rapportLenke = meny.getByRole("link", { name: "Rapport", exact: true });
+      const venstreKnapp = nav.getByRole("button", { name: "Rull menyen til venstre" });
+      await expect(venstreKnapp).toBeVisible();
+      await expect(async () => {
+        const rapportBox = (await rapportLenke.boundingBox())!;
+        const venstreBox = (await venstreKnapp.boundingBox())!;
+        expect(rapportBox.x).toBeGreaterThanOrEqual(venstreBox.x + venstreBox.width - 2);
+        expect(rapportBox.x + rapportBox.width).toBeLessThanOrEqual(hoyreBox.x + 2);
+      }).toPass();
+
       const footerLenker = page.locator("footer > div > ul a");
       await expect(footerLenker).toHaveCount(9);
       const hoyder = await footerLenker.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
       for (const hoyde of hoyder) {
-        expect(hoyde).toBeGreaterThanOrEqual(24);
+        expect(hoyde).toBeGreaterThanOrEqual(44);
       }
+    }
+  });
+
+  test("tastaturfokus holder seg synlig og utildekket når mobilmenyen rulles", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto("/varsling");
+
+    const nav = page.getByRole("navigation", { name: "Hovedmeny" });
+    const meny = nav.locator("ul");
+    const venstreKnapp = nav.getByRole("button", { name: "Rull menyen til venstre" });
+    const hoyreKnapp = nav.getByRole("button", { name: "Rull menyen til høyre" });
+
+    const sjekkSynligFokus = async (lenkeNavn: string) => {
+      const lenke = meny.getByRole("link", { name: lenkeNavn, exact: true });
+      await lenke.focus();
+      await expect(lenke).toBeFocused();
+      await expect(lenke).toBeInViewport();
+
+      const menyBox = (await meny.boundingBox())!;
+      const lenkeBox = (await lenke.boundingBox())!;
+      expect(lenkeBox.x).toBeGreaterThanOrEqual(menyBox.x - 1);
+      expect(lenkeBox.x + lenkeBox.width).toBeLessThanOrEqual(menyBox.x + menyBox.width + 1);
+
+      if (await venstreKnapp.isVisible()) {
+        const venstreBox = (await venstreKnapp.boundingBox())!;
+        expect(lenkeBox.x).toBeGreaterThanOrEqual(venstreBox.x + venstreBox.width - 2);
+      }
+      if (await hoyreKnapp.isVisible()) {
+        const hoyreBox = (await hoyreKnapp.boundingBox())!;
+        expect(lenkeBox.x + lenkeBox.width).toBeLessThanOrEqual(hoyreBox.x + 2);
+      }
+    };
+
+    for (const navn of ["Kart", "Ferskt", "Varsling", "Kommuner", "Rapport", "Analyse", "Quiz", "Spåkula", "Om"]) {
+      await sjekkSynligFokus(navn);
+    }
+    for (const navn of ["Spåkula", "Rapport", "Varsling", "Kart"]) {
+      await sjekkSynligFokus(navn);
     }
   });
 
