@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fylker, kommuner } from "@/lib/server/omrader";
-import { tall } from "@/lib/chart";
+import { antallOrd } from "@/lib/seo";
 import { andel, prosent } from "@/lib/stats";
 
 const title = "Smilefjes i alle kommuner – kommuneoversikt | Smilefjeskartet";
@@ -37,7 +37,7 @@ export default function KommuneOversikt() {
                 .map((k) => (
                   <li key={k.id}>
                     <Link className="link" href={`/kommune/${k.slug}`}>{k.navn}</Link>
-                    <span className="text-xs tabular-nums text-ink-soft"> {tall(k.steder.length)} steder · {k.ordinaer.total ? prosent(andel(k.ordinaer, "smil")) + " smil" : "–"}</span>
+                    <span className="text-xs tabular-nums text-ink-soft"> {antallOrd(k.steder.length, "sted", "steder")} · {k.ordinaer.total ? prosent(andel(k.ordinaer, "smil")) + " smil" : "–"}</span>
                   </li>
                 ))}
             </ul>

@@ -9,6 +9,7 @@ import { KATEGORI_TEKST, lokalStats, postnrTekst, utsnitt } from "@/lib/lokal";
 import { getDatasett, landFordeling } from "@/lib/server/data";
 import { lokalPlassering, lokaleSiderFor, lokalUrlSti, type LokalSide as Side } from "@/lib/server/lokal";
 import { getOmrade, sluttDato } from "@/lib/server/omrader";
+import { antallOrd, omradeBrodsmulerLd, omradeSmuler, TITTEL_MAKS, type SynligSmule } from "@/lib/seo";
 import { SMILE_LABEL, smileFromKarakter } from "@/lib/smile";
 import { kindFromKarakter } from "@/lib/smiley";
 import { andel, formatDato, fordeling, ordinaereKarakterer, prosent, sisteTilsyn } from "@/lib/stats";
@@ -21,28 +22,33 @@ import { TilsynListe } from "./TilsynListe";
 
 /** Tekstbiter som skiller kategori- og strøksider. */
 function tekster(side: Side) {
-  const k = side.kommune.navn;
+  const k = side.kommune.visningsnavn;
+  const steder = antallOrd(side.steder.length, "sted", "steder");
   if (side.kategori) {
     const t = KATEGORI_TEKST[side.kategori];
+    const kort = `${t.tittel} i ${k}: smilefjes`;
+    const lang = `${kort} (${steder})`;
     return {
       h1: `${t.tittel} i ${k}`,
       /** «sushistedene i Oslo» */
       bestemt: `${t.bestemt} i ${k}`,
       ubestemt: t.ubestemt,
       emoji: KATEGORI_EMOJI[side.kategori],
-      tittel: `${t.tittel} i ${k}: smilefjes for ${tall(side.steder.length)} ${t.ubestemt}`,
+      tittel: lang.length <= TITTEL_MAKS ? lang : kort,
       flertall: "kategorier",
       /** «sushistedene», «Grünerløkka» */
       rangNavn: t.bestemt,
     };
   }
   const iNavn = side.strok!.iNavn;
+  const kort = `${side.navn}, ${k}: smilefjes`;
+  const lang = `${kort} (${steder})`;
   return {
     h1: side.navn,
     bestemt: `stedene ${iNavn}`,
     ubestemt: "serveringssteder",
     emoji: "🏘️",
-    tittel: `Spisesteder ${iNavn} i ${k}: smilefjes og tilsyn`,
+    tittel: lang.length <= TITTEL_MAKS ? lang : kort,
     flertall: "strøk",
     rangNavn: side.navn,
   };
@@ -52,6 +58,13 @@ export function lokalUrl(side: Side): string {
   return `${SITE}${lokalUrlSti(side)}`;
 }
 
+export function lokalSmuler(side: Pick<Side, "kommune" | "navn">, fylke: { navn: string; slug: string } | null): SynligSmule[] {
+  const smuler = omradeSmuler("kommune", side.kommune.navn, fylke);
+  smuler[smuler.length - 1] = { navn: side.kommune.navn, href: `/kommune/${side.kommune.slug}` };
+  smuler.push({ navn: side.navn });
+  return smuler;
+}
+
 export function lokalMetadata(side: Side | null): Metadata {
   if (!side) return { title: "Fant ikke siden – Smilefjeskartet" };
   const t = tekster(side);
@@ -59,7 +72,8 @@ export function lokalMetadata(side: Side | null): Metadata {
   const kommuneSmil = prosent(andel(side.kommune.ordinaer, "smil"));
   // Uten «| Smilefjeskartet»: Google viser nettstedsnavnet over tittelen, og halen ville kuttet de ~60 tegnene.
   const title = t.tittel;
-  const description = `${tall(side.steder.length)} ${t.ubestemt}${side.strok ? ` ${side.strok.iNavn}` : ` i ${side.kommune.navn}`} og ${tall(side.tilsyn)} tilsyn fra Mattilsynet. ${smil} av de ordinære tilsynene endte med smil, mot ${kommuneSmil} i hele ${side.kommune.navn}. Se de siste anmerkningene og alle stedene.`;
+  const hvor = side.strok ? ` ${side.strok.iNavn}` : ` i ${side.kommune.visningsnavn}`;
+  const description = `${tall(side.steder.length)} ${t.ubestemt}${hvor} (${tall(side.tilsyn)} tilsyn). ${smil} endte med smil, mot ${kommuneSmil} i kommunen. Se siste anmerkninger og alle steder.`;
   const url = lokalUrl(side);
   return {
     title,
@@ -88,21 +102,8 @@ export default function LokalSide({ side }: { side: Side }) {
   const iDag = getDatasett().generert.slice(0, 10);
   const anmerkningerAar = stats.sisteAar.strek + stats.sisteAar.sur;
 
-  const smuler: Array<{ navn: string; href?: string }> = [{ navn: "Analyse", href: "/analyse" }];
-  if (fylke && fylke.navn !== k.navn) smuler.push({ navn: fylke.navn, href: `/fylke/${fylke.slug}` });
-  smuler.push({ navn: k.navn, href: `/kommune/${k.slug}` });
-  smuler.push({ navn: side.navn });
-
-  const breadcrumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: smuler.map((s, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: s.navn,
-      item: s.href ? `${SITE}${s.href}` : lokalUrl(side),
-    })),
-  };
+  const smuler = lokalSmuler(side, fylke);
+  const breadcrumbLd = omradeBrodsmulerLd(smuler, lokalUrl(side));
 
   const sosken = lokaleSiderFor(side.kommunenr, side.type).sort(
     (a, b) => andel(b.ordinaer, "smil") - andel(a.ordinaer, "smil") || b.ordinaer.total - a.ordinaer.total,
