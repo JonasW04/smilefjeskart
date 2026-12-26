@@ -4,7 +4,7 @@ import Smiley from "@/components/Smiley";
 import { Flis, Forklaring, Seksjon, TallTabell } from "@/components/analyse/Deler";
 import Kolonner from "@/components/analyse/Kolonner";
 import SmaaLinjer from "@/components/analyse/SmaaLinjer";
-import StedRader, { type StedRad } from "@/components/analyse/StedRader";
+import StedRader, { tilsynSrTekst, type StedRad } from "@/components/analyse/StedRader";
 import StabelRader, { StabelForklaring } from "@/components/analyse/StabelRader";
 import { anmerkningAndel, endringPp } from "@/lib/analyse";
 import { aksePst, MND_KORT, MND_LANG, pp, tall, UKEDAGER } from "@/lib/chart";
@@ -762,14 +762,20 @@ function FaktaKort({ tittel, emoji, ingress, children }: { tittel: string; emoji
 function StedListe({ rader }: { rader: Array<{ sted: Sted; meta: string }> }) {
   return (
     <StedRader
-      rader={rader.map(({ sted, meta }) => ({
-        key: sted.id,
-        slug: sted.slug,
-        navn: sted.navn,
-        kind: kindFromKarakter(sisteTilsyn(sted).karakter),
-        under: sted.kommune ?? sted.poststed,
-        meta,
-      }))}
+      rader={rader.map(({ sted, meta }) => {
+        const siste = sisteTilsyn(sted);
+        const smil = smileFromKarakter(siste.karakter);
+        return {
+          key: sted.id,
+          slug: sted.slug,
+          navn: sted.navn,
+          kind: kindFromKarakter(siste.karakter),
+          label: smil ? SMILE_LABEL[smil] : "Ukjent",
+          srTekst: tilsynSrTekst(siste.karakter, siste.oppfolging),
+          under: sted.kommune ?? sted.poststed,
+          meta,
+        };
+      })}
     />
   );
 }
@@ -783,6 +789,7 @@ function tilsynRader(liste: ReturnType<typeof analyse>["siste7"]): StedRad[] {
       navn: x.sted.navn,
       kind: kindFromKarakter(x.tilsyn.karakter),
       label: s ? SMILE_LABEL[s] : "Ukjent",
+      srTekst: tilsynSrTekst(x.tilsyn.karakter, x.tilsyn.oppfolging),
       under: [x.sted.kommune ?? x.sted.poststed, x.tilsyn.oppfolging ? "oppfølging" : null].filter(Boolean).join(" · "),
       meta: formatDato(x.tilsyn.dato).replace(/ \d{4}$/, ""),
     };

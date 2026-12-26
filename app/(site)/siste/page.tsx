@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Smiley from "@/components/Smiley";
 import { Flis, Seksjon } from "@/components/analyse/Deler";
-import StedRader, { type StedRad } from "@/components/analyse/StedRader";
+import StedRader, { tilsynSrTekst, type StedRad } from "@/components/analyse/StedRader";
 import { tall, UKEDAGER } from "@/lib/chart";
 import { erStille } from "@/lib/ferskhet";
 import { getDatasett, getSteder } from "@/lib/server/data";
@@ -50,6 +50,7 @@ function rader(liste: FerskTilsyn[], visDato = true): StedRad[] {
       navn: f.sted.navn,
       kind: kindFromKarakter(f.tilsyn.karakter),
       label: s ? SMILE_LABEL[s] : "Ukjent",
+      srTekst: tilsynSrTekst(f.tilsyn.karakter, f.tilsyn.oppfolging),
       under: [f.sted.kommune ?? f.sted.poststed, kontekst(f), ekstra, f.tilsyn.oppfolging ? "oppfølging" : null].filter(Boolean).join(" · "),
       meta: visDato ? formatDato(f.tilsyn.dato).replace(/ \d{4}$/, "") : undefined,
     };

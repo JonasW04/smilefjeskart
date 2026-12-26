@@ -22,6 +22,7 @@ import {
 import { lokalStats } from "@/lib/lokal";
 import { lokaleSiderFor } from "@/lib/server/lokal";
 import { omradeBrodsmulerLd, omradeSmuler } from "@/lib/seo";
+import { SMILE_LABEL, smileFromKarakter } from "@/lib/smile";
 import { kindFromKarakter } from "@/lib/smiley";
 import { andel, formatDato, prosent, sisteTilsyn } from "@/lib/stats";
 import { FORSTE_RADER, HELE_LISTA_MAKS, stedRad } from "@/lib/stedliste";
@@ -32,7 +33,7 @@ import { TilsynListe } from "./TilsynListe";
 import { Flis, Forklaring, Seksjon, TallTabell } from "./Deler";
 import Kolonner from "./Kolonner";
 import LenkeChips from "./LenkeChips";
-import StedRader from "./StedRader";
+import StedRader, { tilsynSrTekst } from "./StedRader";
 import StabelRader, { StabelForklaring, type StabelRad } from "./StabelRader";
 
 export const SITE = "https://smilefjeskartet.no";
@@ -399,14 +400,20 @@ function ByggInn({ o }: { o: Omrade }) {
 function StedListe({ steder, visKommune }: { steder: Array<{ s: Sted; meta: string }>; visKommune: boolean }) {
   return (
     <StedRader
-      rader={steder.map(({ s, meta }) => ({
-        key: s.id,
-        slug: s.slug,
-        navn: s.navn,
-        kind: kindFromKarakter(sisteTilsyn(s).karakter),
-        under: visKommune ? (s.kommune ?? s.poststed) : s.adresse || s.poststed,
-        meta,
-      }))}
+      rader={steder.map(({ s, meta }) => {
+        const siste = sisteTilsyn(s);
+        const smil = smileFromKarakter(siste.karakter);
+        return {
+          key: s.id,
+          slug: s.slug,
+          navn: s.navn,
+          kind: kindFromKarakter(siste.karakter),
+          label: smil ? SMILE_LABEL[smil] : "Ukjent",
+          srTekst: tilsynSrTekst(siste.karakter, siste.oppfolging),
+          under: visKommune ? (s.kommune ?? s.poststed) : s.adresse || s.poststed,
+          meta,
+        };
+      })}
     />
   );
 }
