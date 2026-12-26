@@ -65,6 +65,8 @@ export function lokalSmuler(side: Pick<Side, "kommune" | "navn">, fylke: { navn:
   return smuler;
 }
 
+const BESKRIVELSE_MAKS = 155;
+
 export function lokalMetadata(side: Side | null): Metadata {
   if (!side) return { title: "Fant ikke siden – Smilefjeskartet" };
   const t = tekster(side);
@@ -73,7 +75,10 @@ export function lokalMetadata(side: Side | null): Metadata {
   // Uten «| Smilefjeskartet»: Google viser nettstedsnavnet over tittelen, og halen ville kuttet de ~60 tegnene.
   const title = t.tittel;
   const hvor = side.strok ? ` ${side.strok.iNavn}` : ` i ${side.kommune.visningsnavn}`;
-  const description = `${tall(side.steder.length)} ${t.ubestemt}${hvor} (${tall(side.tilsyn)} tilsyn). ${smil} endte med smil, mot ${kommuneSmil} i kommunen. Se siste anmerkninger og alle steder.`;
+  const ordinaere = antallOrd(side.ordinaer.total, "ordinært tilsyn", "ordinære tilsyn");
+  const base = `${tall(side.steder.length)} ${t.ubestemt}${hvor} (${ordinaere}). ${smil} endte med smil, mot ${kommuneSmil} i kommunen.`;
+  const description =
+    [`${base} Se anmerkninger og alle steder.`, `${base} Se alle steder.`, base].find((d) => d.length <= BESKRIVELSE_MAKS) ?? base;
   const url = lokalUrl(side);
   return {
     title,

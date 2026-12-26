@@ -5,11 +5,13 @@ import { lokalMetadata, lokalSmuler, lokalUrl } from "@/components/analyse/Lokal
 import { omradeH1, omradeMetadata, omradeTittel, stederOverskrift } from "@/components/analyse/OmradeSide";
 import { lesSide, stederSideParams } from "@/components/analyse/StederSide";
 import { STORE_KOMMUNER } from "@/components/kart/KartVenter";
+import { tall } from "@/lib/chart";
 import { erStille, STILLE_DAGER } from "@/lib/ferskhet";
 import { antallOrd, omradeBrodsmulerLd, TITTEL_MAKS } from "@/lib/seo";
 import { finnSted, getSteder } from "@/lib/server/data";
-import { lokaleSider } from "@/lib/server/lokal";
+import { getLokalSide, lokaleSider } from "@/lib/server/lokal";
 import { getOmrade, kommuner } from "@/lib/server/omrader";
+import { andel, prosent } from "@/lib/stats";
 import { antallSider, HELE_LISTA_MAKS, PER_SIDE, sideUtsnitt } from "@/lib/stedliste";
 import { oppdaterTidligere, type Tidligere } from "@/lib/tidligere";
 import type { Sted } from "@/lib/types";
@@ -169,12 +171,55 @@ describe("lokale kommunesider", () => {
       const meta = lokalMetadata(s);
       const title = String(meta.title ?? "");
       const description = String(meta.description ?? "");
+      const ogDescription = String(meta.openGraph?.description ?? "");
+      const twitterDescription = String(meta.twitter?.description ?? "");
       if (title.length > TITTEL_MAKS) forLangeTitler.push(`${s.kommune.slug}/${s.slug} (${title.length}): ${title}`);
       if (description.length > 155) forLangeBeskrivelser.push(`${s.kommune.slug}/${s.slug} (${description.length}): ${description}`);
+      if (ogDescription.length > 155) forLangeBeskrivelser.push(`${s.kommune.slug}/${s.slug} og (${ogDescription.length}): ${ogDescription}`);
+      if (twitterDescription.length > 155)
+        forLangeBeskrivelser.push(`${s.kommune.slug}/${s.slug} twitter (${twitterDescription.length}): ${twitterDescription}`);
     }
 
     expect(forLangeTitler).toEqual([]);
     expect(forLangeBeskrivelser).toEqual([]);
+  });
+
+  it("parer ordinært tilsynstall med ordinær smilandel når oppfølgingstilsyn gir ulik totalandel", () => {
+    const osloSushi = getLokalSide("oslo", "sushi")!;
+    expect(osloSushi).toBeTruthy();
+    expect(osloSushi.tilsyn).toBeGreaterThan(osloSushi.ordinaer.total);
+
+    const ekteMeta = lokalMetadata(osloSushi);
+    const ekteBeskrivelse = String(ekteMeta.description ?? "");
+    const ekteSmil = prosent(andel(osloSushi.ordinaer, "smil"));
+    const ekteKommuneSmil = prosent(andel(osloSushi.kommune.ordinaer, "smil"));
+    expect(ekteBeskrivelse).toContain(
+      `(${tall(osloSushi.ordinaer.total)} ordinære tilsyn). ${ekteSmil} endte med smil, mot ${ekteKommuneSmil} i kommunen.`,
+    );
+    expect(ekteBeskrivelse).not.toContain(`(${tall(osloSushi.tilsyn)} tilsyn)`);
+    expect(ekteBeskrivelse.length).toBeLessThanOrEqual(155);
+    expect(ekteMeta.openGraph?.description).toBe(ekteBeskrivelse);
+    expect(ekteMeta.twitter?.description).toBe(ekteBeskrivelse);
+
+    // Syntetisk tilfelle med mange oppfølgingstilsyn der ordinær andel (50 %) skiller seg tydelig fra total (80 %).
+    const medOppfolging = {
+      ...osloSushi,
+      tilsyn: 10,
+      ordinaer: { smil: 2, strek: 2, sur: 0, total: 4 },
+      kommune: {
+        ...osloSushi.kommune,
+        tilsyn: 150,
+        ordinaer: { smil: 70, strek: 20, sur: 10, total: 100 },
+      },
+    };
+    const meta = lokalMetadata(medOppfolging);
+    const description = String(meta.description ?? "");
+    expect(description).toContain("(4 ordinære tilsyn). 50 % endte med smil, mot 70 % i kommunen.");
+    expect(description).not.toContain("10 tilsyn");
+    expect(description).not.toContain("80 %");
+    expect(description.length).toBeLessThanOrEqual(155);
+    expect(meta.openGraph?.description).toBe(description);
+    expect(meta.twitter?.description).toBe(description);
   });
 
   it("starter brødsmulene på /kommune, hopper over duplikatfylke for Oslo og samsvarer med JSON-LD", () => {
