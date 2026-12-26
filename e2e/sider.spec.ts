@@ -82,6 +82,153 @@ test.describe("Mobil og forside (#44)", () => {
     expect(scrollbar).toBe("thin");
   });
 
+  test("Kart, Ferskt og Varsling er synlige uten rulling på smale mobiler, og bunntekst-lenker er høye nok", async ({ page, request }) => {
+    const osloHtml = await (await request.get("/kommune/oslo")).text();
+    const stedMatch = osloHtml.match(/href="(\/sted\/[^"]+)"/);
+    expect(stedMatch).not.toBeNull();
+    const stedUrl = stedMatch![1];
+
+    for (const viewport of [
+      { width: 375, height: 667 },
+      { width: 360, height: 640 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto(stedUrl);
+
+      const header = await page.locator("header").first().boundingBox();
+      expect(header!.height).toBeLessThan(70);
+
+      const nav = page.getByRole("navigation", { name: "Hovedmeny" });
+      const meny = nav.locator("ul");
+      const scrollLeft = await meny.evaluate((ul) => ul.scrollLeft);
+      expect(scrollLeft).toBe(0);
+
+      const menyBox = (await meny.boundingBox())!;
+      const hoyreKnapp = nav.getByRole("button", { name: "Rull menyen til høyre" });
+      await expect(hoyreKnapp).toBeVisible();
+      await expect(nav.getByRole("button", { name: "Rull menyen til venstre" })).toBeHidden();
+      const hoyreBox = (await hoyreKnapp.boundingBox())!;
+
+      for (const navn of ["Kart", "Ferskt", "Varsling"]) {
+        const lenke = meny.getByRole("link", { name: navn });
+        await expect(lenke).toBeInViewport();
+        const boks = (await lenke.boundingBox())!;
+        expect(boks.x).toBeGreaterThanOrEqual(menyBox.x - 1);
+        expect(boks.x + boks.width).toBeLessThanOrEqual(hoyreBox.x + 2);
+      }
+
+      // «Rapport» skal kunne nås via høyre rulleknapp og ligge helt klar av begge overleggene.
+      await hoyreKnapp.click();
+      const rapportLenke = meny.getByRole("link", { name: "Rapport", exact: true });
+      const venstreKnapp = nav.getByRole("button", { name: "Rull menyen til venstre" });
+      await expect(venstreKnapp).toBeVisible();
+      await expect(async () => {
+        const rapportBox = (await rapportLenke.boundingBox())!;
+        const venstreOverlegg = (await venstreKnapp.locator("..").boundingBox())!;
+        const hoyreOverlegg = (await hoyreKnapp.locator("..").boundingBox())!;
+        expect(rapportBox.x).toBeGreaterThanOrEqual(venstreOverlegg.x + venstreOverlegg.width);
+        expect(rapportBox.x + rapportBox.width).toBeLessThanOrEqual(hoyreOverlegg.x);
+      }).toPass();
+
+      const footerLenker = page.locator("footer > div > ul a");
+      await expect(footerLenker).toHaveCount(9);
+      const hoyder = await footerLenker.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+      for (const hoyde of hoyder) {
+        expect(hoyde).toBeGreaterThanOrEqual(44);
+      }
+
+      const byLenker = page.locator('footer nav[aria-label="Største byer"] a');
+      await expect(byLenker).toHaveCount(25);
+      await expect(page.locator('footer nav[aria-label="Største byer"]').getByRole("link", { name: "Alle kommuner →" })).toBeVisible();
+      const byHoyder = await byLenker.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+      for (const hoyde of byHoyder) {
+        expect(hoyde).toBeGreaterThanOrEqual(36);
+      }
+    }
+  });
+
+  test("tastaturfokus holder seg synlig og utildekket ved Tab og Shift+Tab på 375px", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/varsling");
+
+    const nav = page.getByRole("navigation", { name: "Hovedmeny" });
+    const meny = nav.locator("ul");
+    const venstreKnapp = nav.getByRole("button", { name: "Rull menyen til venstre" });
+    const hoyreKnapp = nav.getByRole("button", { name: "Rull menyen til høyre" });
+    const logoLenke = nav.getByRole("link", { name: "Smilefjeskartet – til kartet" });
+
+    // :focus-visible bruker outline: 3px + outline-offset: 2px = 5px utenfor lenkeboksen.
+    const FOKUSRING = 5;
+    const navLenker = ["Kart", "Ferskt", "Varsling", "Kommuner", "Rapport", "Analyse", "Quiz", "Spåkula", "Om"];
+
+    const sjekkSynligFokus = async (lenkeNavn: string) => {
+      const lenke = meny.getByRole("link", { name: lenkeNavn, exact: true });
+      await expect(lenke).toBeFocused();
+      await expect(lenke).toBeInViewport();
+
+      const menyBox = (await meny.boundingBox())!;
+      const lenkeBox = (await lenke.boundingBox())!;
+      expect(lenkeBox.x - FOKUSRING).toBeGreaterThanOrEqual(menyBox.x - 1);
+      expect(lenkeBox.x + lenkeBox.width + FOKUSRING).toBeLessThanOrEqual(menyBox.x + menyBox.width + 1);
+
+      if (await venstreKnapp.isVisible()) {
+        const venstreOverlegg = (await venstreKnapp.locator("..").boundingBox())!;
+        expect(lenkeBox.x - FOKUSRING).toBeGreaterThanOrEqual(venstreOverlegg.x + venstreOverlegg.width - 1);
+      }
+      if (await hoyreKnapp.isVisible()) {
+        const hoyreOverlegg = (await hoyreKnapp.locator("..").boundingBox())!;
+        expect(lenkeBox.x + lenkeBox.width + FOKUSRING).toBeLessThanOrEqual(hoyreOverlegg.x + 1);
+      }
+    };
+
+    await logoLenke.focus();
+    for (const navn of navLenker) {
+      await page.keyboard.press("Tab");
+      await sjekkSynligFokus(navn);
+    }
+    for (const navn of [...navLenker].reverse().slice(1)) {
+      await page.keyboard.press("Shift+Tab");
+      await sjekkSynligFokus(navn);
+    }
+
+    // Hvis en rulleknapp har fokus når rullingen når enden og knappen forsvinner, skal fokus bli i menyen.
+    await hoyreKnapp.focus();
+    await expect(hoyreKnapp).toBeFocused();
+    await meny.evaluate((ul) => {
+      ul.scrollLeft = ul.scrollWidth;
+    });
+    await expect(hoyreKnapp).toBeHidden();
+    await expect(meny.getByRole("link", { name: "Om", exact: true })).toBeFocused();
+  });
+
+  test("rulleindikatorene oppdateres etter venstre og høyre rulleposisjon på mobil", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/kommune/bergen");
+
+    const nav = page.getByRole("navigation", { name: "Hovedmeny" });
+    const meny = nav.locator("ul");
+    const venstreKnapp = nav.getByRole("button", { name: "Rull menyen til venstre" });
+    const hoyreKnapp = nav.getByRole("button", { name: "Rull menyen til høyre" });
+
+    // «Kommuner» er sentrert i menyen, så det er lenker utenfor både venstre og høyre kant.
+    await expect(venstreKnapp).toBeVisible();
+    await expect(hoyreKnapp).toBeVisible();
+
+    // Rull helt til venstre kant.
+    await meny.evaluate((ul) => {
+      ul.scrollLeft = 0;
+    });
+    await expect(venstreKnapp).toBeHidden();
+    await expect(hoyreKnapp).toBeVisible();
+
+    // Rull helt til høyre kant.
+    await meny.evaluate((ul) => {
+      ul.scrollLeft = ul.scrollWidth;
+    });
+    await expect(hoyreKnapp).toBeHidden();
+    await expect(venstreKnapp).toBeVisible();
+  });
+
   test("forsiden har innhold og lenker i HTML-en før kartet er lastet", async ({ request }) => {
     const html = await (await request.get("/")).text();
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
