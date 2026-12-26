@@ -179,3 +179,32 @@ test.describe("StedPanel feilhåndtering", () => {
     await expect(page.getByText(/ikke lenger med i Mattilsynets smilefjesregister/i)).toHaveCount(0);
   });
 });
+
+test.describe("StedPanel gammelt tilsyn", () => {
+  test("viser advarsel når gammel er true og skjuler den når gammel er false på mobil", async ({ page }) => {
+    const datasett = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "generated", "steder.json"), "utf8"),
+    ) as { generert: string; steder: Array<{ slug: string; tilsyn: Array<{ dato: string }> }> };
+    const iDag = datasett.generert.slice(0, 10);
+    const erGammel = (dato: string) => Math.round((Date.parse(iDag) - Date.parse(dato)) / 86_400_000) > 730;
+
+    const gammeltSted = datasett.steder.find((s) => s.tilsyn.length > 0 && erGammel(s.tilsyn[s.tilsyn.length - 1].dato));
+    const fersktSted = datasett.steder.find((s) => s.tilsyn.length > 0 && !erGammel(s.tilsyn[s.tilsyn.length - 1].dato));
+    expect(gammeltSted).toBeDefined();
+    expect(fersktSted).toBeDefined();
+    if (!gammeltSted || !fersktSted) return;
+
+    const advarselTekst = "⏳ Det er over to år siden forrige tilsyn – ting kan ha endret seg siden.";
+    await page.setViewportSize({ width: 375, height: 740 });
+
+    await page.goto(`/?sted=${encodeURIComponent(gammeltSted.slug)}`);
+    const panel = page.locator("aside");
+    await expect(panel.getByRole("heading", { level: 2 })).toBeVisible({ timeout: 15_000 });
+    const advarsel = panel.getByRole("status").filter({ hasText: advarselTekst });
+    await expect(advarsel).toBeVisible();
+
+    await page.goto(`/?sted=${encodeURIComponent(fersktSted.slug)}`);
+    await expect(panel.getByRole("heading", { level: 2 })).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByText(advarselTekst)).toHaveCount(0);
+  });
+});
