@@ -286,15 +286,25 @@ export function poengsum(runder: readonly Runde[]): number {
   return runder.filter((r) => r.fasit === r.gjett).length;
 }
 
-export type QuizModus = { type: "dag" } | { type: "ovelse"; omrade: string | null };
+export const QUIZ_URL = "https://smilefjeskartet.no/quiz";
 
-/** «😀😀😐😠😀 3/5 på dagens Smilefjes-quiz! smilefjeskartet.no/quiz» */
-export function delingstekst(runder: readonly Runde[], modus: QuizModus = { type: "dag" }): string {
+export type QuizModus = { type: "dag"; dato?: string } | { type: "ovelse"; omrade: string | null };
+
+/** Spoilerfri oppsummering for delingsarket, uten lenke bak. */
+export function delingssammendrag(runder: readonly Runde[], modus: QuizModus = { type: "dag" }): string {
   const rad = runder.map(treffEmoji).join("");
   const poeng = `${poengsum(runder)}/${runder.length}`;
-  if (modus.type === "dag") return `${rad} ${poeng} på dagens Smilefjes-quiz! smilefjeskartet.no/quiz`;
+  if (modus.type === "dag") {
+    const dato = modus.dato ? ` (${formatDato(modus.dato)})` : "";
+    return `${rad} ${poeng} på dagens Smilefjes-quiz${dato}!`;
+  }
   const hvor = modus.omrade ? `øvingsrunde: ${modus.omrade}` : "øvingsrunde";
-  return `${rad} ${poeng} på Smilefjes-quizen (${hvor})! smilefjeskartet.no/quiz`;
+  return `${rad} ${poeng} på Smilefjes-quizen (${hvor})!`;
+}
+
+/** «😀😀😐😠😀 3/5 på dagens Smilefjes-quiz (25. des. 2026)! https://smilefjeskartet.no/quiz» */
+export function delingstekst(runder: readonly Runde[], modus: QuizModus = { type: "dag" }): string {
+  return `${delingssammendrag(runder, modus)} ${QUIZ_URL}`;
 }
 
 /** Dager på rad med fullført dagsquiz, til og med i dag (eller i går, hvis dagens ikke er tatt ennå). */
