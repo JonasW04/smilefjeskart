@@ -397,7 +397,7 @@ describe("omradeBrodsmulerLd", () => {
 
   it("går via fylket på kommunesider", () => {
     expect(ld("kommune", "Stavanger", "https://smilefjeskartet.no/kommune/stavanger", { navn: "Rogaland", slug: "rogaland" })).toEqual([
-      "1 Analyse https://smilefjeskartet.no/analyse",
+      "1 Kommuner https://smilefjeskartet.no/kommune",
       "2 Rogaland https://smilefjeskartet.no/fylke/rogaland",
       "3 Stavanger https://smilefjeskartet.no/kommune/stavanger",
     ]);
@@ -405,9 +405,9 @@ describe("omradeBrodsmulerLd", () => {
 
   it("viser Oslo én gang", () => {
     const fylke = { navn: "Oslo", slug: "oslo" };
-    expect(omradeSmuler("kommune", "Oslo", fylke).map((s) => s.navn)).toEqual(["Analyse", "Oslo"]);
+    expect(omradeSmuler("kommune", "Oslo", fylke).map((s) => s.navn)).toEqual(["Kommuner", "Oslo"]);
     expect(ld("kommune", "Oslo", "https://smilefjeskartet.no/kommune/oslo", fylke)).toEqual([
-      "1 Analyse https://smilefjeskartet.no/analyse",
+      "1 Kommuner https://smilefjeskartet.no/kommune",
       "2 Oslo https://smilefjeskartet.no/kommune/oslo",
     ]);
   });
