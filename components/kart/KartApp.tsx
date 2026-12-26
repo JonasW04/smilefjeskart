@@ -468,9 +468,16 @@ export default function KartApp() {
 
       {!kartfeil && (!kartKlart || !data) && (
         lastefeil ? (
-          <div className="absolute inset-0 z-30 grid place-items-center bg-paper">
+          <div className={`absolute inset-0 grid place-items-center bg-paper p-5 ${valgt ? "z-10" : "z-30"}`}>
             <p className="card max-w-sm p-5 text-center font-semibold">
               Oi! Klarte ikke å laste kartdata. Sjekk nettet og last siden på nytt. 🙈
+            </p>
+          </div>
+        ) : valgt ? (
+          <div className="pointer-events-none absolute inset-x-2 top-28 z-10 flex justify-center sm:inset-0 sm:items-center sm:p-5">
+            <p role="status" className="card inline-flex items-center gap-2 !rounded-full px-3.5 py-1.5 text-sm font-bold">
+              <Smiley kind="smil" size={20} />
+              Laster kart…
             </p>
           </div>
         ) : (

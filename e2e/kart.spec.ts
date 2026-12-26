@@ -178,4 +178,52 @@ test.describe("StedPanel feilhåndtering", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(flyttet.navn);
     await expect(page.getByText(/ikke lenger med i Mattilsynets smilefjesregister/i)).toHaveCount(0);
   });
+
+  test("holder stedspanelet og søkefeltet synlig og brukbart på mobil mens kartfliser henger", async ({ page, request }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+
+    const html = await (await request.get("/kommune/oslo")).text();
+    const match = html.match(/href="\/sted\/([^"]+)"/);
+    expect(match).not.toBeNull();
+    const slug = match![1];
+
+    let slippKart = () => {};
+    const kartVent = new Promise<void>((resolve) => {
+      slippKart = resolve;
+    });
+
+    await page.route("**/*tiles.openfreemap.org/**", async (route) => {
+      await kartVent;
+      await route.abort();
+    });
+
+    try {
+      await page.goto(`/?sted=${encodeURIComponent(slug)}`);
+
+      // Stedspanelet og søkefeltet skal vises raskt uten å vente på 15-sekunders tidsfristen.
+      const panel = page.locator("aside");
+      await expect(panel.getByRole("heading", { level: 2 })).toBeVisible({ timeout: 5_000 });
+
+      const lasterStatus = page.getByRole("status").filter({ hasText: "Laster kart…" });
+      await expect(lasterStatus).toBeVisible();
+      await expect(page.getByText("Teller smilefjes…")).toHaveCount(0);
+
+      // Søkefeltet skal være synlig og interaktivt (ikke blokkert av z-30-overlegg).
+      const sok = page.getByRole("combobox", { name: /Søk etter spisested/i });
+      await expect(sok).toBeVisible();
+      await expect(sok).toBeEnabled({ timeout: 5_000 });
+      await sok.click();
+      await sok.fill("Oslo");
+      await expect(page.getByRole("listbox", { name: "Søkeresultater" })).toBeVisible();
+      await sok.press("Escape");
+
+      // Stedspanelet kan lukkes direkte; da vises vanlig venteskjerm mens kartet fortsatt laster.
+      await panel.getByRole("button", { name: "Lukk" }).click();
+      await expect(panel).toHaveCount(0);
+      await expect(page.getByText("Teller smilefjes…")).toBeVisible();
+    } finally {
+      slippKart();
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
 });
