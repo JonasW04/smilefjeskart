@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { del, kanDeleNativt, kopier } from "@/components/del/deling";
 import Smiley from "@/components/Smiley";
-import { delingstekst, poengsum, treffEmoji, type QuizModus, type QuizSted } from "@/lib/quiz";
+import { delingssammendrag, delingstekst, poengsum, QUIZ_URL, treffEmoji, type QuizModus, type QuizSted } from "@/lib/quiz";
 import { SMILE_LABEL, type Smile } from "@/lib/smile";
 import type { SmileyKind } from "@/lib/smiley";
 
@@ -29,31 +30,24 @@ type Props = {
 export default function QuizResultat({ steder, gjett, modus, fokuser, children }: Props) {
   const runder = steder.map((s, i) => ({ fasit: s.fasit, gjett: gjett[i] }));
   const poeng = poengsum(runder);
+  const sammendrag = delingssammendrag(runder, modus);
   const tekst = delingstekst(runder, modus);
+  const shareData = { title: "Gjett smilefjeset", text: sammendrag, url: QUIZ_URL };
   const kommentar = KOMMENTAR.find((k) => poeng >= k.min)!;
   const [status, setStatus] = useState<"" | "kopiert" | "feil">("");
   const poengRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (fokuser) poengRef.current?.focus();
   }, [fokuser]);
-  const kanDele = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const kanDele = kanDeleNativt(shareData);
 
-  const kopier = async () => {
-    try {
-      await navigator.clipboard.writeText(tekst);
-      setStatus("kopiert");
-    } catch {
-      setStatus("feil");
-    }
+  const handleKopier = async () => {
+    setStatus((await kopier(tekst)) ? "kopiert" : "feil");
   };
 
-  const del = async () => {
-    try {
-      await navigator.share({ text: tekst });
-    } catch (e) {
-      // Avbrutt av brukeren: ingenting å gjøre. Andre feil: prøv utklippstavla.
-      if ((e as Error).name !== "AbortError") await kopier();
-    }
+  const handleDel = async () => {
+    const utfall = await del(shareData, tekst);
+    if (utfall === "kopiert" || utfall === "feil") setStatus(utfall);
   };
 
   return (
@@ -74,11 +68,11 @@ export default function QuizResultat({ steder, gjett, modus, fokuser, children }
 
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           {kanDele && (
-            <button type="button" className="btn btn-primary text-lg" onClick={del}>
+            <button type="button" className="btn btn-primary text-lg" onClick={handleDel}>
               <span aria-hidden>📤</span> Del resultatet
             </button>
           )}
-          <button type="button" className={`btn text-lg ${kanDele ? "" : "btn-primary"}`} onClick={kopier}>
+          <button type="button" className={`btn text-lg ${kanDele ? "" : "btn-primary"}`} onClick={handleKopier}>
             <span aria-hidden>📋</span> {status === "kopiert" ? "Kopiert!" : "Kopier resultatet"}
           </button>
         </div>
