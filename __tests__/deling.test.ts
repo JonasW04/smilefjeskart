@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lesVarslingParams, varslingLenke } from "@/lib/deling";
+import { kanoniskDelLenke, lesVarslingParams, varslingLenke } from "@/lib/deling";
 import { merkeEierLenke, merkeEierTekst, merkeMarkdown } from "@/lib/seo";
 import { renRekke } from "@/lib/stats";
 import type { Sted, Tilsyn } from "@/lib/types";
@@ -120,5 +120,21 @@ describe("merke-snutter", () => {
     expect(merkeEierTekst(s, null)).toBe(
       "Hei! Smilefjeskartet.no har et gratis merke Kafé X kan vise på nettsiden. Det oppdaterer seg selv etter hvert tilsyn fra Mattilsynet:",
     );
+  });
+});
+
+describe("kanoniskDelLenke", () => {
+  it("løser opp relative stier mot det kanoniske domenet", () => {
+    expect(kanoniskDelLenke("/sted/adora-food-as-jessheim")).toBe("https://smilefjeskartet.no/sted/adora-food-as-jessheim");
+    expect(kanoniskDelLenke("/")).toBe("https://smilefjeskartet.no/");
+  });
+
+  it("bevarer prosentkodede steds-slugger", () => {
+    expect(kanoniskDelLenke(`/sted/${encodeURIComponent("kafé-x")}`)).toBe("https://smilefjeskartet.no/sted/kaf%C3%A9-x");
+  });
+
+  it("beholder allerede absolutte kanoniske lenker med #merke-anker urørt", () => {
+    const lenke = merkeEierLenke(sted([t("2025-01-01", 0)]));
+    expect(kanoniskDelLenke(lenke)).toBe("https://smilefjeskartet.no/sted/kafe-x#merke");
   });
 });

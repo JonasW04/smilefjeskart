@@ -1,5 +1,11 @@
 /** Lenker for deling og varsling fra stedsider og kartpanelet. Ren logikk, brukes både på server og i nettleser. */
+import { SITE } from "./seo";
 import { iNorge } from "./varsling/validering";
+
+/** Løser opp en relativ delingssti mot det kanoniske domenet og lar absolutte lenker (f.eks. med #merke) stå urørt. */
+export function kanoniskDelLenke(url: string): string {
+  return new URL(url, SITE).toString();
+}
 
 export type VarslingStart = { lat: number; lng: number; navn: string };
 

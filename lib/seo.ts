@@ -5,7 +5,7 @@ import { dagerMellom, fordeling, formatDato, ordinaereKarakterer, sisteTilsyn } 
 import { foldForSearch } from "./text";
 import type { Sted } from "./types";
 
-const SITE = "https://smilefjeskartet.no";
+export const SITE = "https://smilefjeskartet.no";
 
 /** Hvor langt tilbake en strekmunn eller sur munn regnes som fersk nok til å stå i tittelen. */
 const NYLIG_DAGER = 3 * 365;
