@@ -85,9 +85,9 @@ export default function StedPanel({ slug, onLukk }: Props) {
 
       {gjeldende.feil === "ikke-funnet" && (
         <div className="space-y-3" role="status">
-          <p className="pr-10 font-semibold">Dette stedet finnes ikke lenger på det aktive kartet.</p>
+          <p className="pr-10 font-semibold">Vi fant ikke stedet på kartet med denne lenken.</p>
           <p className="text-sm text-ink-soft">
-            Stedet kan være nedlagt, flyttet eller fjernet fra Mattilsynets aktive register.
+            Stedet kan ha fått en ny nettadresse.
           </p>
           <Link href={stedHref} className="btn btn-primary">
             Åpne stedssiden →
