@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { lokalMetadata, lokalSmuler } from "@/components/analyse/LokalSide";
+import { lokalMetadata, lokalSmuler, lokalUrl } from "@/components/analyse/LokalSide";
 import { omradeH1, omradeMetadata, omradeTittel, stederOverskrift } from "@/components/analyse/OmradeSide";
 import { lesSide, stederSideParams } from "@/components/analyse/StederSide";
 import { STORE_KOMMUNER } from "@/components/kart/KartVenter";
 import { erStille, STILLE_DAGER } from "@/lib/ferskhet";
-import { TITTEL_MAKS } from "@/lib/seo";
+import { antallOrd, omradeBrodsmulerLd, TITTEL_MAKS } from "@/lib/seo";
 import { finnSted, getSteder } from "@/lib/server/data";
 import { lokaleSider } from "@/lib/server/lokal";
 import { getOmrade, kommuner } from "@/lib/server/omrader";
@@ -108,9 +108,11 @@ describe("kommunesider", () => {
     expect(forLangeBeskrivelser).toEqual([]);
   });
 
-  it("bruker bokmål entall på kommuner med ett serveringssted", () => {
+  it("bruker bokmål entall og flertall riktig for antall serveringssteder", () => {
     const enkeltsteder = kommuner().filter((k) => k.steder.length === 1);
+    const flersteder = kommuner().filter((k) => k.steder.length > 1);
     expect(enkeltsteder.length).toBeGreaterThan(0);
+    expect(flersteder.length).toBeGreaterThan(0);
 
     for (const k of enkeltsteder) {
       const meta = omradeMetadata(k);
@@ -122,6 +124,14 @@ describe("kommunesider", () => {
       expect(description).not.toContain("1 serveringssteder");
     }
 
+    const oslo = getOmrade("kommune", "oslo")!;
+    const metaOslo = omradeMetadata(oslo);
+    expect(String(metaOslo.title)).toContain("spisesteder");
+    expect(String(metaOslo.description)).toContain("serveringssteder");
+
+    expect(antallOrd(0, "sted", "steder")).toBe("0 steder");
+    expect(antallOrd(1, "sted", "steder")).toBe("1 sted");
+    expect(antallOrd(2, "sted", "steder")).toBe("2 steder");
     expect(stederOverskrift(1)).toBe("1 sted");
     expect(stederOverskrift(2)).toBe("Alle 2 steder");
   });
@@ -167,23 +177,40 @@ describe("lokale kommunesider", () => {
     expect(forLangeBeskrivelser).toEqual([]);
   });
 
-  it("starter brødsmulene på /kommune og hopper over duplikatfylke for Oslo", () => {
+  it("starter brødsmulene på /kommune, hopper over duplikatfylke for Oslo og samsvarer med JSON-LD", () => {
     const sider = lokaleSider();
     const osloSide = sider.find((s) => s.kommune.slug === "oslo")!;
     const annenSide = sider.find((s) => s.kommune.slug !== "oslo" && s.kommune.fylkeSlug)!;
 
-    expect(lokalSmuler(osloSide, { navn: "Oslo", slug: "oslo" })).toEqual([
+    const osloSmuler = lokalSmuler(osloSide, { navn: "Oslo", slug: "oslo" });
+    expect(osloSmuler).toEqual([
       { navn: "Kommuner", href: "/kommune" },
       { navn: "Oslo", href: "/kommune/oslo" },
       { navn: osloSide.navn },
     ]);
+    expect(
+      omradeBrodsmulerLd(osloSmuler, lokalUrl(osloSide)).itemListElement.map((e) => `${e.position} ${e.name} ${e.item}`),
+    ).toEqual([
+      "1 Kommuner https://smilefjeskartet.no/kommune",
+      "2 Oslo https://smilefjeskartet.no/kommune/oslo",
+      `3 ${osloSide.navn} ${lokalUrl(osloSide)}`,
+    ]);
 
     const fylke = getOmrade("fylke", annenSide.kommune.fylkeSlug!)!;
-    expect(lokalSmuler(annenSide, fylke)).toEqual([
+    const annenSmuler = lokalSmuler(annenSide, fylke);
+    expect(annenSmuler).toEqual([
       { navn: "Kommuner", href: "/kommune" },
       { navn: fylke.navn, href: `/fylke/${fylke.slug}` },
       { navn: annenSide.kommune.navn, href: `/kommune/${annenSide.kommune.slug}` },
       { navn: annenSide.navn },
+    ]);
+    expect(
+      omradeBrodsmulerLd(annenSmuler, lokalUrl(annenSide)).itemListElement.map((e) => `${e.position} ${e.name} ${e.item}`),
+    ).toEqual([
+      "1 Kommuner https://smilefjeskartet.no/kommune",
+      `2 ${fylke.navn} https://smilefjeskartet.no/fylke/${fylke.slug}`,
+      `3 ${annenSide.kommune.navn} https://smilefjeskartet.no/kommune/${annenSide.kommune.slug}`,
+      `4 ${annenSide.navn} ${lokalUrl(annenSide)}`,
     ]);
   });
 });
