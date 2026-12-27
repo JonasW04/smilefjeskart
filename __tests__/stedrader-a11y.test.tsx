@@ -294,7 +294,7 @@ describe("StedRader skjermlesertekst for utfall og tilsynstype", () => {
       }
     }
 
-    const dagForDagMatch = html.match(/<section[^>]*id="dag-for-dag"[\s\S]*?<\/section><\/article>/);
+    const dagForDagMatch = html.match(/<section[^>]*id="dag-for-dag"[\s\S]*?<\/section>(?=<section[^>]*id="kilde-og-metode")/);
     expect(dagForDagMatch).not.toBeNull();
     const items = listItems(dagForDagMatch![0]);
     expect(items.length).toBeGreaterThan(0);
