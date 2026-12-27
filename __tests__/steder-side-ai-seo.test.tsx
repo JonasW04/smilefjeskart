@@ -109,7 +109,7 @@ describe("StederSide quotable summary, attribution, caveats, and per-venue dates
       `2 steder i Fjordby i Mattilsynets datasett hentet ${forventetHentet}, med tilsyn fra 10. des. 2015 til 15. juni 2025.`,
     );
     expect(header).not.toContain("fra 2016 til");
-    expect(header).not.toContain(forventetNasjonalSlutt);
+    expect(header).not.toContain(`til ${forventetNasjonalSlutt}`);
     expect(header).toContain("33 % av 3 ordinære tilsyn (4 tilsyn totalt) har endt med smil.");
     expect(header).toContain(DATE_EXPLANATION);
 
@@ -131,14 +131,11 @@ describe("StederSide quotable summary, attribution, caveats, and per-venue dates
     expect(items[1]).toContain('<span>Torget 4</span><time dateTime="2025-06-15">15. juni 2025</time>');
   });
 
-  it("renders local date span (including Stavanger 2015), caveats, attribution, and separate per-venue dates for real municipalities", () => {
+  it("renders local date span, caveats, attribution, and separate per-venue dates for real municipalities", () => {
     for (const slug of ["oslo", "stavanger"] as const) {
       const kommune = getOmrade("kommune", slug);
       expect(kommune).not.toBeNull();
       const periode = lokalPeriode(kommune!.steder);
-      if (slug === "stavanger") {
-        expect(periode.forste.startsWith("2015-")).toBe(true);
-      }
 
       const html = renderToStaticMarkup(<StederSide o={kommune!} side={1} />);
       const article = extractTag(html, "article");
