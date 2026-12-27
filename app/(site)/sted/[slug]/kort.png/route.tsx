@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { BG, DISPLAY, OgBrand, ogOptions, smileyImg } from "@/components/og";
+import { ogTitleStyle } from "@/lib/og-text";
 import { getSted } from "@/lib/server/data";
 import { SMILE_LABEL } from "@/lib/smile";
 import { kindFromKarakter } from "@/lib/smiley";
@@ -21,7 +22,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const ord = fordeling(ordinaereKarakterer(s));
   const sted = [s.poststed, s.kommune !== s.poststed ? s.kommune : null].filter(Boolean).join(", ");
   const tidslinje = s.tilsyn.slice(-ANTALL_I_TIDSLINJA);
-  const navnStorrelse = s.navn.length > 34 ? 72 : s.navn.length > 20 ? 92 : 116;
+  const navnStil = ogTitleStyle(s.navn, "kort");
 
   return new ImageResponse(
     (
@@ -47,7 +48,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
             {kind === "ukjent" ? "Ukjent karakter" : `${SMILE_LABEL[kind]}!`}
           </div>
           <div style={{ display: "flex", fontSize: 40, opacity: 0.8 }}>{`Siste tilsyn ${formatDato(siste.dato)}`}</div>
-          <div style={{ display: "flex", marginTop: 48, textAlign: "center", justifyContent: "center", fontFamily: DISPLAY, fontSize: navnStorrelse, lineHeight: 1.05, letterSpacing: -2 }}>
+          <div style={{ display: "flex", marginTop: 48, textAlign: "center", justifyContent: "center", fontFamily: DISPLAY, lineHeight: 1.05, letterSpacing: -2, ...navnStil }}>
             {s.navn}
           </div>
           {sted && <div style={{ display: "flex", marginTop: 16, fontSize: 40, opacity: 0.75 }}>{sted}</div>}

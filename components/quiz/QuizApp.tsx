@@ -122,7 +122,7 @@ function DagensQuiz({ dato, steder, onStart, onOvelse }: DagProps) {
     const spilt = Object.values(lagret.historikk);
     const snitt = spilt.reduce((a, b) => a + b, 0) / spilt.length;
     return (
-      <QuizResultat steder={dag.steder} gjett={dag.gjett} modus={{ type: "dag" }} fokuser={steget}>
+      <QuizResultat steder={dag.steder} gjett={dag.gjett} modus={{ type: "dag", dato }} fokuser={steget}>
         <dl className="mx-auto mt-6 grid max-w-xl grid-cols-3 gap-2 text-center sm:gap-3">
           <Stat etikett="Rekke" verdi={`${rekke} 🔥`} under={rekke === 1 ? "dag" : "dager på rad"} />
           <Stat etikett="Snitt" verdi={snitt.toLocaleString("nb-NO", { maximumFractionDigits: 1 })} under={`av 5 over ${spilt.length} ${spilt.length === 1 ? "dag" : "dager"}`} />

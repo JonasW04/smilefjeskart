@@ -461,7 +461,11 @@ export default function AnalyseSide() {
           <span aria-hidden>📅 </span>
           <strong>{UKEDAGER[travlesteDag][0].toUpperCase() + UKEDAGER[travlesteDag].slice(1)}</strong> er den travleste tilsynsdagen.{" "}
           {prosent((a.ukedager[1] + a.ukedager[2] + a.ukedager[3]) / ukeSum)} av alle tilsyn skjer tirsdag–torsdag, og bare {tall(helg)} av{" "}
-          {tall(ukeSum)} i helgene.
+          {tall(ukeSum)} i helgene. Tabellen over samler kalendermåneder på tvers av hele år; for tall måned for måned med kilder og forklaring, se{" "}
+          <Link className="link" href="/rapport">
+            Smilefjes-rapporten
+          </Link>
+          .
         </p>
       </Seksjon>
 

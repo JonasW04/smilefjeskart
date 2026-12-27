@@ -1,4 +1,5 @@
 /** Tekster for søkemotorer og innebygging: sidetitler, beskrivelser, strukturerte data og delbare merker. */
+import { tall } from "./chart";
 import type { Kategori } from "./classify";
 import { SMILE_LABEL, TEMAER, isGraded, smileFromKarakter, type Smile } from "./smile";
 import { dagerMellom, fordeling, formatDato, ordinaereKarakterer, sisteTilsyn } from "./stats";
@@ -37,6 +38,11 @@ export function smilPaaRad(s: Sted): number {
 /** Google viser rundt 60 tegn av en tittel. Det som står etter, blir kuttet. */
 export const TITTEL_MAKS = 60;
 
+/** Bokmål entall/flertall med norsk tallformat: «1 sted», «12 steder». */
+export function antallOrd(antall: number, entall: string, flertall: string): string {
+  return `${tall(antall)} ${antall === 1 ? entall : flertall}`;
+}
+
 /**
  * Dommen i tittelen, lengste variant først. Den korte brukes når den lange gjør tittelen for lang, og sier
  * aldri noe annet enn den lange: et sted med smil nå skal ikke få en tittel som bare nevner en sur munn.
@@ -60,6 +66,23 @@ function stedDom(s: Sted, iDag: string): string[] {
   return rad >= 2 ? [`${rad} smil på rad`, "smil"] : ["smil"];
 }
 
+const SMILE_FLERTALL: Record<Smile, string> = {
+  smil: "smil",
+  strek: "strekmunner",
+  sur: "sure munner",
+};
+
+/** Bokmålsform for antall smilefjes: «1 strekmunn», «3 strekmunner», «2 sure munner», «2 smil». */
+function smileTekst(k: Smile, antall: number): string {
+  return antall === 1 ? SMILE_LABEL[k].toLowerCase() : SMILE_FLERTALL[k];
+}
+
+/** Om stedsnavnet allerede står som helt ord i navnet, så «Bø» ikke regnes som nevnt i «Bøgata Kafé». */
+function stedINavnet(navn: string, place: string): boolean {
+  const p = foldForSearch(place);
+  return Boolean(p) && ` ${foldForSearch(navn)} `.includes(` ${p} `);
+}
+
 /**
  * Sidetittel for et sted: «Smilefjes for Navn, Sted: dom». Folk søker på navnet, og «Smilefjes» først sier med
  * en gang hva siden er, i en trefferliste full av menyer og kart. Dommen (en fersk strekmunn eller sur munn,
@@ -69,9 +92,7 @@ function stedDom(s: Sted, iDag: string): string[] {
  */
 export function stedTittel(s: Sted, iDag: string): string {
   const place = s.poststed || s.kommune;
-  // Hele ord, så «Bø» ikke regnes som nevnt i «Bøgata Kafé».
-  const iNavnet = place && ` ${foldForSearch(s.navn)} `.includes(` ${foldForSearch(place)} `);
-  const hvem = place && !iNavnet ? `${s.navn}, ${place}` : s.navn;
+  const hvem = place && !stedINavnet(s.navn, place) ? `${s.navn}, ${place}` : s.navn;
   const titler = stedDom(s, iDag).map((dom) => `Smilefjes for ${hvem}: ${dom}`);
   if (titler.length === 0) return `Smilefjes for ${hvem}`;
   return titler.find((t) => t.length <= TITTEL_MAKS) ?? titler[titler.length - 1];
@@ -91,7 +112,7 @@ export function stedBeskrivelse(s: Sted): string {
   const t = sisteTilsyn(s);
   const sisteSmil = smileFromKarakter(t.karakter);
   const ord = fordeling(ordinaereKarakterer(s));
-  const hvem = place ? `${s.navn} i ${place}` : s.navn;
+  const hvem = place && !stedINavnet(s.navn, place) ? `${s.navn} i ${place}` : s.navn;
   const deler: string[] = [];
 
   const brudd = TEMAER.filter((_, i) => isGraded(t.temaer[i]) && t.temaer[i] >= 2).map((tema) => tema.kort.toLowerCase());
@@ -104,7 +125,7 @@ export function stedBeskrivelse(s: Sted): string {
 
   const fra = s.tilsyn[0].dato.slice(0, 4);
   if (ord.total > 0) {
-    const fjes = (["smil", "strek", "sur"] as const).filter((k) => ord[k] > 0).map((k) => `${ord[k]} ${SMILE_LABEL[k].toLowerCase()}`);
+    const fjes = (["smil", "strek", "sur"] as const).filter((k) => ord[k] > 0).map((k) => `${ord[k]} ${smileTekst(k, ord[k])}`);
     deler.push(`${ord.total} ${ord.total === 1 ? "ordinært" : "ordinære"} tilsyn siden ${fra}: ${fjes.join(", ")}.`);
   } else {
     deler.push(`${s.tilsyn.length} tilsyn siden ${fra}.`);
@@ -193,7 +214,9 @@ export type SynligSmule = { navn: string; href?: string };
 
 /** Synlige brødsmuler på kommune-, fylke- og kjedesider. Fylket hoppes over når kommunen heter det samme (Oslo). */
 export function omradeSmuler(type: "kommune" | "fylke" | "kjede", navn: string, fylke: { navn: string; slug: string } | null): SynligSmule[] {
-  const smuler: SynligSmule[] = [{ navn: "Analyse", href: "/analyse" }];
+  const smuler: SynligSmule[] = [
+    type === "kommune" ? { navn: "Kommuner", href: "/kommune" } : { navn: "Analyse", href: "/analyse" },
+  ];
   if (type === "kommune" && fylke && fylke.navn !== navn) smuler.push({ navn: fylke.navn, href: `/fylke/${fylke.slug}` });
   if (type === "fylke") smuler.push({ navn: "Fylker", href: "/analyse#fylker" });
   if (type === "kjede") smuler.push({ navn: "Kjeder", href: "/analyse#kjeder" });

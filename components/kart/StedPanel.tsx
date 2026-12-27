@@ -14,29 +14,45 @@ import { andel, formatDato, prosent, tidSiden } from "@/lib/stats";
 
 type Props = { slug: string; onLukk: () => void };
 
-type Tilstand = { slug: string; data: StedApi | null; feil: boolean };
+type Feil = null | "ikke-funnet" | "nettverk";
+type Tilstand = { slug: string; data: StedApi | null; feil: Feil };
 
 export default function StedPanel({ slug, onLukk }: Props) {
-  const [tilstand, setTilstand] = useState<Tilstand>({ slug, data: null, feil: false });
+  const [tilstand, setTilstand] = useState<Tilstand>({ slug, data: null, feil: null });
+  const [forsok, setForsok] = useState(0);
   const lukkRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const ctrl = new AbortController();
     fetch(`/api/sted/${encodeURIComponent(slug)}`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((data: StedApi) => setTilstand({ slug, data, feil: false }))
+      .then(async (r) => {
+        if (r.status === 404) {
+          if (!ctrl.signal.aborted) setTilstand({ slug, data: null, feil: "ikke-funnet" });
+          return;
+        }
+        if (!r.ok) throw new Error(String(r.status));
+        const data: StedApi = await r.json();
+        if (!ctrl.signal.aborted) setTilstand({ slug, data, feil: null });
+      })
       .catch((e) => {
-        if (e.name !== "AbortError") setTilstand({ slug, data: null, feil: true });
+        if (e instanceof Error && e.name === "AbortError") return;
+        if (!ctrl.signal.aborted) setTilstand({ slug, data: null, feil: "nettverk" });
       });
     return () => ctrl.abort();
-  }, [slug]);
+  }, [slug, forsok]);
 
   useEffect(() => {
     lukkRef.current?.focus({ preventScroll: true });
   }, [slug]);
 
-  const gjeldende = tilstand.slug === slug ? tilstand : { slug, data: null, feil: false };
+  const gjeldende: Tilstand = tilstand.slug === slug ? tilstand : { slug, data: null, feil: null };
   const d = gjeldende.data;
+  const stedHref = `/sted/${encodeURIComponent(slug)}`;
+
+  const provIgjen = () => {
+    setTilstand({ slug, data: null, feil: null });
+    setForsok((n) => n + 1);
+  };
 
   return (
     <aside
@@ -53,7 +69,31 @@ export default function StedPanel({ slug, onLukk }: Props) {
         ✕
       </button>
 
-      {gjeldende.feil && <p className="pr-10 font-semibold">Oi, klarte ikke å hente stedet. Prøv igjen litt senere.</p>}
+      {gjeldende.feil === "nettverk" && (
+        <div className="space-y-3" role="alert">
+          <p className="pr-10 font-semibold">Oi, klarte ikke å hente stedet akkurat nå.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="btn" onClick={provIgjen}>
+              Prøv igjen
+            </button>
+            <Link href={stedHref} className="link text-sm">
+              Åpne stedssiden →
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {gjeldende.feil === "ikke-funnet" && (
+        <div className="space-y-3" role="status">
+          <p className="pr-10 font-semibold">Vi fant ikke stedet på kartet med denne lenken.</p>
+          <p className="text-sm text-ink-soft">
+            Stedet kan ha fått en ny nettadresse.
+          </p>
+          <Link href={stedHref} className="btn btn-primary">
+            Åpne stedssiden →
+          </Link>
+        </div>
+      )}
 
       {!d && !gjeldende.feil && (
         <div className="animate-pulse space-y-3 pr-10" aria-busy="true" aria-label="Laster">

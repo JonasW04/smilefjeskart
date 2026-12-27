@@ -18,7 +18,8 @@ import {
   stedTittel,
   TITTEL_MAKS,
 } from "@/lib/seo";
-import type { Sted, Tilsyn } from "@/lib/types";
+import { foldForSearch } from "@/lib/text";
+import type { Datasett, Sted, Tilsyn } from "@/lib/types";
 
 function lagSted(
   felter: Omit<Partial<Sted>, "tilsyn"> & { tilsyn: Array<Pick<Tilsyn, "dato" | "karakter"> & Partial<Tilsyn>> },
@@ -230,6 +231,69 @@ describe("stedBeskrivelse", () => {
     const s = lagSted({ navn: "Kafé X", tilsyn: [{ dato: "2025-04-01", karakter: -1, temaer: [-1, -1, -1, -1] }] });
     expect(stedBeskrivelse(s)).toBe("Kafé X hadde tilsyn fra Mattilsynet 1. apr. 2025, uten karakter. 1 tilsyn siden 2025.");
   });
+
+  it("bøyer strekmunner og sure munner i flertall og holder smil uendret", () => {
+    const s = lagSted({
+      navn: "Adriatic Cafe",
+      poststed: "Oslo",
+      tilsyn: [
+        { dato: "2016-04-01", karakter: 0 },
+        { dato: "2017-04-01", karakter: 0 },
+        { dato: "2018-04-01", karakter: 2 },
+        { dato: "2019-04-01", karakter: 2 },
+        { dato: "2020-04-01", karakter: 2 },
+        { dato: "2021-04-01", karakter: 3 },
+        { dato: "2022-04-01", karakter: 3 },
+      ],
+    });
+    expect(stedBeskrivelse(s)).toContain("7 ordinære tilsyn siden 2016: 2 smil, 3 strekmunner, 2 sure munner.");
+  });
+
+  it("gjentar ikke stedet når det alt står i navnet, men skiller hele ord", () => {
+    const s = lagSted({
+      navn: "1. Etage - Sandefjord",
+      poststed: "Sandefjord",
+      tilsyn: [
+        { dato: "2021-04-01", karakter: 2 },
+        { dato: "2022-04-01", karakter: 2 },
+        { dato: "2023-04-01", karakter: 2 },
+        { dato: "2025-02-19", karakter: 0 },
+      ],
+    });
+    expect(stedBeskrivelse(s)).toBe(
+      "1. Etage - Sandefjord fikk smil fra Mattilsynet 19. feb. 2025, alle temaer i orden. " +
+        "4 ordinære tilsyn siden 2021: 1 smil, 3 strekmunner. Verste: strekmunn i 2023.",
+    );
+
+    const bo = lagSted({
+      navn: "Bøgata Kafé",
+      poststed: "Bø",
+      tilsyn: [{ dato: "2025-02-19", karakter: 0 }],
+    });
+    expect(stedBeskrivelse(bo)).toBe("Bøgata Kafé i Bø fikk smil fra Mattilsynet 19. feb. 2025, alle temaer i orden. 1 ordinært tilsyn siden 2025: 1 smil.");
+  });
+
+  it("har ingen flertallsfeil eller gjentatte stedsnavn i hele datasettet", () => {
+    const datasett = JSON.parse(fs.readFileSync(path.join(process.cwd(), "generated", "steder.json"), "utf8")) as Datasett;
+    const flertallsfeil: string[] = [];
+    const gjentattSted: string[] = [];
+
+    for (const s of datasett.steder) {
+      const beskrivelse = stedBeskrivelse(s);
+      if (/\b([2-9]|\d{2,}) (strekmunn|sur munn)\b/.test(beskrivelse)) {
+        flertallsfeil.push(`${s.slug}: ${beskrivelse}`);
+      }
+      const place = s.poststed || s.kommune;
+      const p = place ? foldForSearch(place) : "";
+      if (p && ` ${foldForSearch(s.navn)} `.includes(` ${p} `) && beskrivelse.startsWith(`${s.navn} i ${place} `)) {
+        gjentattSted.push(`${s.slug}: ${beskrivelse}`);
+      }
+    }
+
+    expect(datasett.steder.length).toBeGreaterThan(8000);
+    expect(flertallsfeil).toEqual([]);
+    expect(gjentattSted).toEqual([]);
+  });
 });
 
 describe("stedLd", () => {
@@ -333,7 +397,7 @@ describe("omradeBrodsmulerLd", () => {
 
   it("går via fylket på kommunesider", () => {
     expect(ld("kommune", "Stavanger", "https://smilefjeskartet.no/kommune/stavanger", { navn: "Rogaland", slug: "rogaland" })).toEqual([
-      "1 Analyse https://smilefjeskartet.no/analyse",
+      "1 Kommuner https://smilefjeskartet.no/kommune",
       "2 Rogaland https://smilefjeskartet.no/fylke/rogaland",
       "3 Stavanger https://smilefjeskartet.no/kommune/stavanger",
     ]);
@@ -341,9 +405,9 @@ describe("omradeBrodsmulerLd", () => {
 
   it("viser Oslo én gang", () => {
     const fylke = { navn: "Oslo", slug: "oslo" };
-    expect(omradeSmuler("kommune", "Oslo", fylke).map((s) => s.navn)).toEqual(["Analyse", "Oslo"]);
+    expect(omradeSmuler("kommune", "Oslo", fylke).map((s) => s.navn)).toEqual(["Kommuner", "Oslo"]);
     expect(ld("kommune", "Oslo", "https://smilefjeskartet.no/kommune/oslo", fylke)).toEqual([
-      "1 Analyse https://smilefjeskartet.no/analyse",
+      "1 Kommuner https://smilefjeskartet.no/kommune",
       "2 Oslo https://smilefjeskartet.no/kommune/oslo",
     ]);
   });
