@@ -24,16 +24,40 @@ test.describe("Sidevekt (#42)", () => {
     await page.goto("/kommune/oslo");
     const liste = page.locator("#steder ul a");
     await expect(liste).toHaveCount(48);
+
+    const sjekkTilgjengeligNavn = async (locator: typeof liste, indeks: number) => {
+      const lenke = locator.nth(indeks);
+      const srTekst = (await lenke.locator(".sr-only").textContent())?.trim() ?? "";
+      expect(srTekst).toMatch(/^(Smil|Strekmunn|Sur munn|Ukjent), (ordinært tilsyn|oppfølgingstilsyn)$/);
+      await expect(lenke.locator("svg")).toHaveAttribute("aria-hidden", "true");
+      await expect(lenke.locator("svg")).not.toHaveAttribute("aria-label", /.+/);
+      const tilgjengelig = await lenke.evaluate((el) => {
+        const klone = el.cloneNode(true) as HTMLElement;
+        klone.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+        return (klone.textContent ?? "").replace(/\s+/g, " ").trim();
+      });
+      expect(tilgjengelig.startsWith(srTekst)).toBe(true);
+      expect(tilgjengelig.match(/(ordinært tilsyn|oppfølgingstilsyn|\boppfølging\b)/gi)).toHaveLength(1);
+    };
+
+    await sjekkTilgjengeligNavn(liste, 0);
+    await sjekkTilgjengeligNavn(liste, 47);
+
     const vent = page.waitForResponse((r) => r.url().endsWith("/kommune/oslo/steder.json") && r.ok());
     await page.getByRole("button", { name: /Vis flere/ }).click();
     await vent;
     await expect(liste).toHaveCount(48 + 150);
+
+    // Også rader lastet via «Vis flere» har utfall og tilsynstype nøyaktig én gang.
+    await sjekkTilgjengeligNavn(liste, 48);
+    await sjekkTilgjengeligNavn(liste, 48 + 149);
 
     await page.getByRole("searchbox", { name: /Søk blant/ }).fill("zzzz-finnes-ikke");
     await expect(page.getByText(/Ingen steder her matcher/)).toBeVisible();
     await page.getByRole("searchbox", { name: /Søk blant/ }).fill("pizza");
     await expect(liste.first()).toBeVisible();
     await expect(page.getByText(/\d+ treff/)).toBeVisible();
+    await sjekkTilgjengeligNavn(liste, 0);
   });
 
   test("Alle steder: søker i radene som finnes og lar deg prøve igjen hvis hentingen feiler", async ({ page }) => {

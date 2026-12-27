@@ -75,11 +75,11 @@ describe("area pages and CSV use the same dataset", () => {
   it("lists every place alphabetically for the lazily loaded place list", async () => {
     const nord = getOmrade("kommune", "heroy-nordland")!;
     expect(stedTupler(nord)).toEqual([
-      ["heroy-nord", "heroy-nord", "smil", "", "50/50"],
-      ["heroy-nord-2", "heroy-nord-2", "sur", "", "0/3"],
+      ["heroy-nord", "heroy-nord", "smil", "", "50/50", false],
+      ["heroy-nord-2", "heroy-nord-2", "sur", "", "0/3", false],
     ]);
     // Kjeder viser kommunen under navnet, siden stedene ligger spredt.
-    expect(stedTupler(getOmrade("kjede", "storkjede")!)[0]).toEqual(["stor-0", "stor-0", "smil", "Oslo", "1/1"]);
+    expect(stedTupler(getOmrade("kjede", "storkjede")!)[0]).toEqual(["stor-0", "stor-0", "smil", "Oslo", "1/1", false]);
 
     const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
     const kommune = await kommuneStederGet(new Request("http://x"), params("heroy-nordland"));

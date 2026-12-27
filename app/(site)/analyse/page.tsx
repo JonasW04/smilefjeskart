@@ -783,6 +783,7 @@ function StedListe({ rader }: { rader: Array<{ sted: Sted; meta: string }> }) {
 function tilsynRader(liste: ReturnType<typeof analyse>["siste7"]): StedRad[] {
   return liste.map((x, i) => {
     const s = smileFromKarakter(x.tilsyn.karakter);
+    const stedTekst = x.sted.kommune ?? x.sted.poststed;
     return {
       key: `${x.sted.id}-${i}`,
       slug: x.sted.slug,
@@ -790,7 +791,14 @@ function tilsynRader(liste: ReturnType<typeof analyse>["siste7"]): StedRad[] {
       kind: kindFromKarakter(x.tilsyn.karakter),
       label: s ? SMILE_LABEL[s] : "Ukjent",
       srTekst: tilsynSrTekst(x.tilsyn.karakter, x.tilsyn.oppfolging),
-      under: [x.sted.kommune ?? x.sted.poststed, x.tilsyn.oppfolging ? "oppfølging" : null].filter(Boolean).join(" · "),
+      under: x.tilsyn.oppfolging ? (
+        <>
+          {stedTekst}
+          <span aria-hidden="true">{stedTekst ? " · oppfølging" : "oppfølging"}</span>
+        </>
+      ) : (
+        stedTekst || undefined
+      ),
       meta: formatDato(x.tilsyn.dato).replace(/ \d{4}$/, ""),
     };
   });

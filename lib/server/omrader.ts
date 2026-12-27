@@ -206,7 +206,8 @@ export function stedTupler(o: Omrade): StedTuppel[] {
     .sort((a, b) => a.navn.localeCompare(b.navn, "nb"))
     .map((s) => {
       const f = fordeling(ordinaereKarakterer(s));
+      const siste = sisteTilsyn(s);
       const under = o.type === "kjede" ? (s.kommune ?? s.poststed) : s.adresse || s.poststed;
-      return [s.slug, s.navn, kindFromKarakter(sisteTilsyn(s).karakter), under, f.total ? `${f.smil}/${f.total}` : "–"];
+      return [s.slug, s.navn, kindFromKarakter(siste.karakter), under, f.total ? `${f.smil}/${f.total}` : "–", siste.oppfolging];
     });
 }

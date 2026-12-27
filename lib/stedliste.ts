@@ -7,8 +7,8 @@ import { SMILE_LABEL } from "./smile";
 import type { SmileyKind } from "./smiley";
 import { foldForSearch } from "./text";
 
-/** [slug, navn, fjes, linje under navnet, tall til høyre] */
-export type StedTuppel = [slug: string, navn: string, kind: SmileyKind, under: string, meta: string];
+/** [slug, navn, fjes, linje under navnet, tall til høyre, oppfølgingstilsyn] */
+export type StedTuppel = [slug: string, navn: string, kind: SmileyKind, under: string, meta: string, oppfolging: boolean];
 
 /** Så mange rader server-rendres før resten lastes ved behov (delelig på 1, 2 og 3 kolonner). */
 export const FORSTE_RADER = 48;
@@ -35,13 +35,15 @@ export function sideUtsnitt<T>(rader: readonly T[], side: number): T[] {
   return rader.slice((side - 1) * PER_SIDE, side * PER_SIDE);
 }
 
-export function stedRad([slug, navn, kind, under, meta]: StedTuppel) {
+export function stedRad([slug, navn, kind, under, meta, oppfolging]: StedTuppel) {
+  const label = kind === "ukjent" ? "Ukjent" : SMILE_LABEL[kind];
   return {
     key: slug,
     slug,
     navn,
     kind,
-    label: kind === "ukjent" ? "Ukjent" : SMILE_LABEL[kind],
+    label,
+    srTekst: `${label}, ${oppfolging ? "oppfølgingstilsyn" : "ordinært tilsyn"}`,
     under,
     meta,
   };

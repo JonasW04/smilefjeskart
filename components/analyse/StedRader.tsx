@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Smiley from "@/components/Smiley";
 import { SMILE_LABEL, smileFromKarakter } from "@/lib/smile";
 import type { SmileyKind } from "@/lib/smiley";
@@ -12,7 +13,7 @@ export type StedRad = {
   /** Skjermlesertekst for utfall og tilsynstype; rendres i en sr-only-span og gjør <Smiley> aria-hidden. */
   srTekst?: string;
   /** Linje under navnet (adresse, kommune …). */
-  under?: string;
+  under?: ReactNode;
   /** Kort tall/dato til høyre. */
   meta?: string;
   metaTittel?: string;
