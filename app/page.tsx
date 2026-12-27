@@ -46,8 +46,10 @@ const jsonLd = [
 export default function Forside() {
   const datasett = getDatasett();
   const sisteDatoIso = sluttDato();
+  const antallPaaKartet = datasett.steder.filter((s) => s.lat !== null && s.lng !== null).length;
   const oversikt = {
     antallSteder: datasett.steder.length,
+    antallPaaKartet,
     antallTilsyn: datasett.antallTilsyn,
     sisteDatoIso,
     sisteDatoTekst: formatDato(sisteDatoIso),

@@ -375,22 +375,31 @@ test.describe("Mobil og forside (#44)", () => {
     const synligTekst = utenScriptOgNoscript.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
     const datasett = getDatasett();
+    const antallPaaKartet = datasett.steder.filter((s) => s.lat !== null && s.lng !== null).length;
     const sisteDatoIso = sluttDato();
     const sisteDatoTekst = formatDato(sisteDatoIso);
     const norm = (s: string) => s.replace(/\s+/g, " ");
+    const antallTilsyn = norm(datasett.antallTilsyn.toLocaleString("nb-NO"));
+    const antallSteder = norm(datasett.steder.length.toLocaleString("nb-NO"));
+    const antallKart = norm(antallPaaKartet.toLocaleString("nb-NO"));
 
     expect(utenScriptOgNoscript.match(/<h1\b/g)).toHaveLength(1);
     expect(synligTekst).toContain("Teller smilefjes");
-    expect(synligTekst).toContain(norm(datasett.steder.length.toLocaleString("nb-NO")));
-    expect(synligTekst).toContain(norm(datasett.antallTilsyn.toLocaleString("nb-NO")));
-    expect(synligTekst).toContain(sisteDatoTekst);
+    expect(synligTekst).toContain("Mattilsynets smilefjestilsyn siden 2016");
+    expect(synligTekst).toContain(
+      `Smilefjeskartet samler ${antallTilsyn} smilefjestilsyn fra Mattilsynet hos ${antallSteder} restauranter, kafeer og andre serveringssteder i datasettet (hvorav ${antallKart} vises på kartet), oppdatert hver morgen.`,
+    );
+    expect(synligTekst).not.toContain("på ett kart");
+    expect(synligTekst.split(sisteDatoTekst)).toHaveLength(2);
     expect(synligTekst).toContain("før du bestiller bord");
     expect(synligTekst).toContain("ordinære tilsyn og oppfølgingstilsyn");
     expect(synligTekst).toContain("Vi er ikke tilknyttet Mattilsynet");
     expect(synligTekst).toContain("Mattilsynet");
     expect(synligTekst).toContain("NLOD 2.0");
     expect(utenScriptOgNoscript).toContain('lang="en"');
-    expect(synligTekst).toContain("independent interactive map of Mattilsynet restaurant hygiene inspection results in Norway since 2016");
+    expect(synligTekst).toContain(
+      "independent interactive map of hygiene inspection results from Mattilsynet (the Norwegian Food Safety Authority) in Norway since 2016",
+    );
     expect(utenScriptOgNoscript).toContain('href="https://data.norge.no/datasets/288aa74c-e3d3-492e-9ede-e71503b3bfd9"');
     expect(utenScriptOgNoscript).toContain('href="https://data.norge.no/nlod/no/2.0"');
 
@@ -400,6 +409,25 @@ test.describe("Mobil og forside (#44)", () => {
     for (const [slug] of STORE_KOMMUNER) {
       expect(utenScriptOgNoscript).toContain(`href="/kommune/${slug}"`);
     }
+  });
+
+  test.describe("uten JavaScript på mobil", () => {
+    test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
+
+    test("viser noscript-melding, skjuler telleren, ruller til NLOD og lar brukeren åpne /kommune", async ({ page }) => {
+      await page.goto("/");
+      const noscriptOverskrift = page.locator("noscript p").first();
+      await expect(noscriptOverskrift).toHaveText("Kartet trenger JavaScript 🙈");
+      await expect(noscriptOverskrift).toBeVisible();
+      await expect(page.getByText("Teller smilefjes…")).toBeHidden();
+
+      const nlodLenke = page.getByRole("link", { name: "NLOD 2.0" });
+      await nlodLenke.scrollIntoViewIfNeeded();
+      await expect(nlodLenke).toBeInViewport();
+
+      await page.getByRole("link", { name: /Finn kommunen din/ }).click();
+      await expect(page).toHaveURL(/\/kommune$/);
+    });
   });
 
   test("forsiden hydrerer uten advarsler og fjerner venteskjermen når kartet er klart", async ({ page }) => {

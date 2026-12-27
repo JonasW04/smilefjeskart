@@ -6,6 +6,7 @@ import Smiley from "@/components/Smiley";
 
 export type ForsideOversikt = {
   antallSteder: number;
+  antallPaaKartet: number;
   antallTilsyn: number;
   sisteDatoIso: string;
   sisteDatoTekst: string;
@@ -68,23 +69,26 @@ export default function KartVenter() {
         <noscript>
           <p className="font-display text-2xl font-extrabold">Kartet trenger JavaScript 🙈</p>
           <p className="mt-1 text-sm text-ink-soft">
-            Kartet trenger JavaScript for å vises interaktivt, men du kan utforske tilsyn og statistikk via lenkene under.
+            Du kan fortsatt utforske tilsyn og statistikk via lenkene under.
           </p>
         </noscript>
         <h2 className="mt-3 font-display text-xl font-extrabold tracking-tight text-ink">
-          Mattilsynets smilefjestilsyn på ett kart siden 2016
+          Mattilsynets smilefjestilsyn siden 2016
         </h2>
         <p className="mt-2 text-sm text-ink-soft">
           {oversikt ? (
             <>
-              Smilefjeskartet samler alle Mattilsynets{" "}
-              <strong className="text-ink">{oversikt.antallTilsyn.toLocaleString("nb-NO")}</strong> smilefjestilsyn hos{" "}
+              Smilefjeskartet samler{" "}
+              <strong className="text-ink">{oversikt.antallTilsyn.toLocaleString("nb-NO")}</strong> smilefjestilsyn fra
+              Mattilsynet hos{" "}
               <strong className="text-ink">{oversikt.antallSteder.toLocaleString("nb-NO")}</strong> restauranter, kafeer
-              og serveringssteder i Norge siden 2016 på ett kart, oppdatert hver morgen. Nyeste tilsyn i dataene er fra{" "}
+              og andre serveringssteder i datasettet (hvorav{" "}
+              <strong className="text-ink">{oversikt.antallPaaKartet.toLocaleString("nb-NO")}</strong> vises på kartet),
+              oppdatert hver morgen. Nyeste tilsyn i dataene er fra{" "}
               <time dateTime={oversikt.sisteDatoIso}>{oversikt.sisteDatoTekst}</time>.
             </>
           ) : (
-            "Alle Mattilsynets smilefjestilsyn hos restauranter, kafeer og serveringssteder i Norge siden 2016 på ett kart, oppdatert hver morgen."
+            "Smilefjeskartet samler Mattilsynets smilefjestilsyn hos restauranter, kafeer og andre serveringssteder i Norge siden 2016, oppdatert hver morgen."
           )}
         </p>
         <p className="mt-2 text-sm text-ink-soft">
@@ -92,8 +96,8 @@ export default function KartVenter() {
           for å se tidligere ordinære tilsyn og oppfølgingstilsyn.
         </p>
         <p lang="en" className="mt-2 text-xs text-ink-soft">
-          Smilefjeskartet is an independent interactive map of Mattilsynet restaurant hygiene inspection results in
-          Norway since 2016.
+          Smilefjeskartet is an independent interactive map of hygiene inspection results from Mattilsynet (the
+          Norwegian Food Safety Authority) in Norway since 2016.
         </p>
         <nav aria-label="Utforsk Smilefjeskartet" className="mt-4">
           <ul className="flex flex-wrap justify-center gap-2">
@@ -101,6 +105,7 @@ export default function KartVenter() {
               <li key={s.href}>
                 <Link
                   href={s.href}
+                  prefetch={false}
                   className="inline-flex rounded-full border-2 border-line bg-card px-3 py-1.5 text-sm font-bold hover:bg-accent-soft"
                 >
                   {s.tekst}
@@ -122,14 +127,7 @@ export default function KartVenter() {
         </nav>
         <footer className="mt-5 border-t border-line/20 pt-3 text-xs text-ink-soft">
           <p>
-            Vi er <strong className="text-ink">ikke tilknyttet Mattilsynet</strong>.
-            {oversikt && (
-              <>
-                {" "}
-                Nyeste tilsyn: <time dateTime={oversikt.sisteDatoIso}>{oversikt.sisteDatoTekst}</time>.
-              </>
-            )}{" "}
-            Data:{" "}
+            Vi er <strong className="text-ink">ikke tilknyttet Mattilsynet</strong>. Data:{" "}
             <a className="link" href={DATASET_URL} target="_blank" rel="noopener noreferrer">
               Mattilsynet
             </a>{" "}
