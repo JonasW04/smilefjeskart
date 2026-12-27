@@ -355,7 +355,7 @@ export default function OmradeSide({ o }: { o: Omrade }) {
             id="steder"
             emoji="🍽️"
             tittel={stederOverskrift(stedListe.length)}
-            ingress="Fjeset viser siste tilsyn. Tallet til høyre viser hvor mange av de ordinære tilsynene som endte med smil, f.eks. 3/4."
+            ingress="Fjeset og datoen viser siste tilsyn, også oppfølgingstilsyn. Tallet til høyre viser hvor mange av de ordinære tilsynene som endte med smil, f.eks. 3/4."
           >
             {stedListe.length <= HELE_LISTA_MAKS ? (
               <StedRader kolonner={3} rader={stedListe.map(stedRad)} />

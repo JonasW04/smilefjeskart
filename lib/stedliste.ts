@@ -46,8 +46,6 @@ export function sideUtsnitt<T>(rader: readonly T[], side: number): T[] {
 
 export function stedRad([slug, navn, kind, under, meta, oppfolging, sisteDato]: StedTuppel) {
   const label = kind === "ukjent" ? "Ukjent" : SMILE_LABEL[kind];
-  const datoTekst = sisteDato ? formatDato(sisteDato) : "";
-  const underLinje = under && datoTekst ? `${under} · ${datoTekst}` : under || datoTekst;
   return {
     key: slug,
     slug,
@@ -55,7 +53,8 @@ export function stedRad([slug, navn, kind, under, meta, oppfolging, sisteDato]: 
     kind,
     label,
     srTekst: `${label}, ${oppfolging ? "oppfølgingstilsyn" : "ordinært tilsyn"}`,
-    under: underLinje,
+    under,
+    ...(sisteDato ? { dato: formatDato(sisteDato), datoIso: sisteDato } : {}),
     meta,
   };
 }

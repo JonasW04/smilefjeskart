@@ -390,6 +390,39 @@ test.describe("Mobil og forside (#44)", () => {
     expect(artikler[4]).toContain("Smilefjeskartet er et uavhengig prosjekt som bruker Mattilsynets åpne data.");
   });
 
+  test("paginerte stedsider viser hele datoen uten horisontal overløp på 320px, 390px og desktop", async ({ page }) => {
+    for (const url of ["/kommune/oslo/steder/1", "/kjede/burger-king/steder/1"]) {
+      for (const viewport of [
+        { width: 320, height: 700 },
+        { width: 390, height: 844 },
+        { width: 1280, height: 900 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.goto(url);
+
+        const sjekk = await page.evaluate(() => {
+          const docOverflow = document.documentElement.scrollWidth > window.innerWidth;
+          const tider = [...document.querySelectorAll("#steder ul li a time")];
+          const kuttet = tider.filter((el) => {
+            const rect = el.getBoundingClientRect();
+            const lenkeRect = el.closest("a")!.getBoundingClientRect();
+            return el.scrollWidth > el.clientWidth + 1 || rect.right > lenkeRect.right + 1 || rect.right > window.innerWidth + 1;
+          });
+          return {
+            docOverflow,
+            antall: tider.length,
+            kuttetAntall: kuttet.length,
+            eksempel: kuttet[0]?.textContent ?? null,
+          };
+        });
+
+        expect(sjekk.antall, `Forventet <time>-datoer på ${url}`).toBeGreaterThan(0);
+        expect(sjekk.docOverflow, `Horisontal overløp på ${url} ved ${viewport.width}px`).toBe(false);
+        expect(sjekk.kuttetAntall, `Avkuttet dato (${sjekk.eksempel}) på ${url} ved ${viewport.width}px`).toBe(0);
+      }
+    }
+  });
+
   test("mørkt kart logger ikke at «circle-11» mangler", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     const advarsler: string[] = [];

@@ -229,7 +229,7 @@ describe("StedRader skjermlesertekst for utfall og tilsynstype", () => {
     const treff = filtrerSteder(tupler, "alpha");
     expect(treff).toHaveLength(1);
     const sokHtml = renderToStaticMarkup(<StedRader rader={treff.map(stedRad)} />);
-    expect(assertSingleVerdictAndType(listItems(sokHtml)[0])).toBe("Smil, oppfølgingstilsyn Alpha Bistro Kongens gate 5 · 20. okt. 2025 0/1");
+    expect(assertSingleVerdictAndType(listItems(sokHtml)[0])).toBe("Smil, oppfølgingstilsyn Alpha Bistro Kongens gate 5 20. okt. 2025 0/1");
 
     // Paginert stedside bruker samme tupler og gir komplett tilgjengelig lenkenavn
     const sideHtml = renderToStaticMarkup(<StederSide o={omrade} side={1} />);
@@ -237,8 +237,8 @@ describe("StedRader skjermlesertekst for utfall og tilsynstype", () => {
     expect(sideMatch).not.toBeNull();
     const sideItems = listItems(sideMatch![0]);
     expect(sideItems).toHaveLength(2);
-    expect(assertSingleVerdictAndType(sideItems[0])).toBe("Smil, oppfølgingstilsyn Alpha Bistro Kongens gate 5 · 20. okt. 2025 0/1");
-    expect(assertSingleVerdictAndType(sideItems[1])).toBe("Strekmunn, ordinært tilsyn Beta Kafé Munkegata 8 · 1. nov. 2025 0/1");
+    expect(assertSingleVerdictAndType(sideItems[0])).toBe("Smil, oppfølgingstilsyn Alpha Bistro Kongens gate 5 20. okt. 2025 0/1");
+    expect(assertSingleVerdictAndType(sideItems[1])).toBe("Strekmunn, ordinært tilsyn Beta Kafé Munkegata 8 1. nov. 2025 0/1");
   });
 
   it("gir nøyaktig ett utfall og én tilsynstype i alle kompakte lister på /kommune/trondheim", () => {
