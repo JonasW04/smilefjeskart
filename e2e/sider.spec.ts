@@ -147,6 +147,45 @@ test.describe("Mobil og forside (#44)", () => {
     }
   });
 
+  for (const side of ["venstre", "høyre"]) {
+    test(`museklikk like innenfor ${side} rulleknapp åpner Rapport på 360px`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.goto("/om");
+      const nav = page.getByRole("navigation", { name: "Hovedmeny" });
+      const rapport = nav.getByRole("link", { name: "Rapport", exact: true });
+      await expect(nav.getByRole("button", { name: "Rull menyen til venstre" })).toBeVisible();
+
+      // Legg lenkekanten 30 px fra menykanten, mellom pilen (28 px) og fokusgrensen (48 px).
+      const venstre = side === "venstre";
+      await rapport.evaluate(async (lenke, fraVenstre) => {
+        await document.fonts.ready;
+        const meny = lenke.closest("ul")!;
+        const menyBoks = meny.getBoundingClientRect();
+        const lenkeBoks = lenke.getBoundingClientRect();
+        meny.scrollLeft += fraVenstre
+          ? lenkeBoks.left - menyBoks.left - 30
+          : lenkeBoks.right - menyBoks.right + 30;
+      }, venstre);
+
+      const knapp = nav.getByRole("button", { name: `Rull menyen til ${side}` });
+      await expect(knapp).toBeVisible();
+      const pil = (await knapp.boundingBox())!;
+      const meny = (await nav.locator("ul").boundingBox())!;
+      const lenke = (await rapport.boundingBox())!;
+      const avstand = venstre ? lenke.x - meny.x : meny.x + meny.width - lenke.x - lenke.width;
+      expect(Math.abs(avstand - 30)).toBeLessThan(1);
+
+      const x = venstre ? meny.x + 34 : meny.x + meny.width - 34;
+      const y = lenke.y + lenke.height / 2;
+      if (venstre) expect(x).toBeGreaterThan(pil.x + pil.width);
+      else expect(x).toBeLessThan(pil.x);
+      const trefferLenke = await rapport.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), { x, y });
+      expect(trefferLenke).toBe(true);
+      await page.mouse.click(x, y);
+      await expect(page).toHaveURL("/rapport");
+    });
+  }
+
   test("tastaturfokus holder seg synlig og utildekket ved Tab og Shift+Tab på 375px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/varsling");

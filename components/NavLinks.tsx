@@ -90,6 +90,8 @@ export default function NavLinks() {
     const ul = ref.current;
     const target = e.target as HTMLElement | null;
     if (!ul || !target || target === ul || ul.scrollWidth <= ul.clientWidth) return;
+    // Ved museklikk kan rulling mellom mousedown og mouseup flytte lenken bort fra pekeren.
+    if (!target.matches(":focus-visible")) return;
 
     const ulRect = ul.getBoundingClientRect();
     const targetRect = target.getBoundingClientRect();
