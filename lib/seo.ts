@@ -1,4 +1,5 @@
 /** Tekster for søkemotorer og innebygging: sidetitler, beskrivelser, strukturerte data og delbare merker. */
+import { tall } from "./chart";
 import type { Kategori } from "./classify";
 import { SMILE_LABEL, TEMAER, isGraded, smileFromKarakter, type Smile } from "./smile";
 import { dagerMellom, fordeling, formatDato, ordinaereKarakterer, sisteTilsyn } from "./stats";
@@ -36,6 +37,11 @@ export function smilPaaRad(s: Sted): number {
 
 /** Google viser rundt 60 tegn av en tittel. Det som står etter, blir kuttet. */
 export const TITTEL_MAKS = 60;
+
+/** Bokmål entall/flertall med norsk tallformat: «1 sted», «12 steder». */
+export function antallOrd(antall: number, entall: string, flertall: string): string {
+  return `${tall(antall)} ${antall === 1 ? entall : flertall}`;
+}
 
 /**
  * Dommen i tittelen, lengste variant først. Den korte brukes når den lange gjør tittelen for lang, og sier
@@ -208,7 +214,9 @@ export type SynligSmule = { navn: string; href?: string };
 
 /** Synlige brødsmuler på kommune-, fylke- og kjedesider. Fylket hoppes over når kommunen heter det samme (Oslo). */
 export function omradeSmuler(type: "kommune" | "fylke" | "kjede", navn: string, fylke: { navn: string; slug: string } | null): SynligSmule[] {
-  const smuler: SynligSmule[] = [{ navn: "Analyse", href: "/analyse" }];
+  const smuler: SynligSmule[] = [
+    type === "kommune" ? { navn: "Kommuner", href: "/kommune" } : { navn: "Analyse", href: "/analyse" },
+  ];
   if (type === "kommune" && fylke && fylke.navn !== navn) smuler.push({ navn: fylke.navn, href: `/fylke/${fylke.slug}` });
   if (type === "fylke") smuler.push({ navn: "Fylker", href: "/analyse#fylker" });
   if (type === "kjede") smuler.push({ navn: "Kjeder", href: "/analyse#kjeder" });
