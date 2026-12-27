@@ -138,6 +138,12 @@ function Innhold({ d }: { d: StedApi }) {
         {siste.oppfolging && <span className="text-ink-soft">, et oppfølgingstilsyn</span>}.
       </p>
 
+      {d.gammel && (
+        <p role="status" className="rounded-xl bg-paper px-3 py-1.5 text-sm font-semibold">
+          ⏳ Det er over to år siden forrige tilsyn – ting kan ha endret seg siden.
+        </p>
+      )}
+
       <div>
         <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft">
           {d.tilsyn.length > visHistorikk.length ? `Siste ${visHistorikk.length} av ${d.tilsyn.length} tilsyn` : `Alle ${d.tilsyn.length} tilsyn`}
