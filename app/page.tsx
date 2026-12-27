@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import SiteHeader from "@/components/SiteHeader";
 import KartLaster from "@/components/kart/KartLaster";
+import { getDatasett } from "@/lib/server/data";
+import { sluttDato } from "@/lib/server/omrader";
+import { formatDato } from "@/lib/stats";
 
 const title = "Smilefjes på kart – oversikt over Mattilsynets tilsyn | Smilefjeskartet";
 const description =
@@ -41,6 +44,15 @@ const jsonLd = [
 ];
 
 export default function Forside() {
+  const datasett = getDatasett();
+  const sisteDatoIso = sluttDato();
+  const oversikt = {
+    antallSteder: datasett.steder.length,
+    antallTilsyn: datasett.antallTilsyn,
+    sisteDatoIso,
+    sisteDatoTekst: formatDato(sisteDatoIso),
+  };
+
   return (
     <div className="site h-dvh overflow-hidden">
       {jsonLd.map((ld) => (
@@ -49,7 +61,7 @@ export default function Forside() {
       <SiteHeader />
       <main id="innhold" className="relative min-h-0 flex-1">
         <h1 className="sr-only">Smilefjeskartet – Mattilsynets smilefjestilsyn på kart</h1>
-        <KartLaster />
+        <KartLaster oversikt={oversikt} />
       </main>
     </div>
   );
