@@ -18,6 +18,7 @@ import { SITE } from "./OmradeSide";
 import LenkeChips from "./LenkeChips";
 import SorterbarStedListe from "./SorterbarStedListe";
 import StabelRader, { StabelForklaring } from "./StabelRader";
+import { tilsynSrTekst } from "./StedRader";
 import { TilsynListe } from "./TilsynListe";
 
 /** Tekstbiter som skiller kategori- og strøksider. */
@@ -124,6 +125,7 @@ export default function LokalSide({ side }: { side: Side }) {
       navn: s.navn,
       kind: kindFromKarakter(siste.karakter),
       label: smile ? SMILE_LABEL[smile] : "Ukjent",
+      srTekst: tilsynSrTekst(siste.karakter, siste.oppfolging),
       under: s.adresse || s.poststed,
       siste: siste.dato,
       smil: f.smil,

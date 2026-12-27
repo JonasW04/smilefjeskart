@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
 import Smiley from "@/components/Smiley";
 import { Flis, Seksjon } from "@/components/analyse/Deler";
-import StedRader, { type StedRad } from "@/components/analyse/StedRader";
+import StedRader, { tilsynSrTekst, type StedRad } from "@/components/analyse/StedRader";
 import { tall, UKEDAGER } from "@/lib/chart";
 import { erStille } from "@/lib/ferskhet";
 import { getDatasett, getSteder } from "@/lib/server/data";
@@ -40,6 +41,37 @@ function ukedag(iso: string): string {
   return UKEDAGER[(new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7];
 }
 
+function underTekst(f: FerskTilsyn, ekstra: string | null): ReactNode {
+  const k = kontekst(f);
+  const comebackPrefix = f.type === "comeback" && k?.endsWith(" til smil") ? k.slice(0, -" til smil".length) : null;
+  const deler: ReactNode[] = [
+    f.sted.kommune ?? f.sted.poststed,
+    comebackPrefix ? (
+      <Fragment key="kontekst">
+        {comebackPrefix}
+        <span aria-hidden="true"> til smil</span>
+      </Fragment>
+    ) : (
+      k
+    ),
+    ekstra,
+  ].filter(Boolean);
+
+  if (deler.length === 0 && !f.tilsyn.oppfolging) return undefined;
+
+  return (
+    <>
+      {deler.map((del, i) => (
+        <Fragment key={i}>
+          {i > 0 && " · "}
+          {del}
+        </Fragment>
+      ))}
+      {f.tilsyn.oppfolging && <span aria-hidden="true">{deler.length > 0 ? " · oppfølging" : "oppfølging"}</span>}
+    </>
+  );
+}
+
 function rader(liste: FerskTilsyn[], visDato = true): StedRad[] {
   return liste.map((f, i) => {
     const s = smileFromKarakter(f.tilsyn.karakter);
@@ -50,7 +82,8 @@ function rader(liste: FerskTilsyn[], visDato = true): StedRad[] {
       navn: f.sted.navn,
       kind: kindFromKarakter(f.tilsyn.karakter),
       label: s ? SMILE_LABEL[s] : "Ukjent",
-      under: [f.sted.kommune ?? f.sted.poststed, kontekst(f), ekstra, f.tilsyn.oppfolging ? "oppfølging" : null].filter(Boolean).join(" · "),
+      srTekst: tilsynSrTekst(f.tilsyn.karakter, f.tilsyn.oppfolging),
+      under: underTekst(f, ekstra),
       meta: visDato ? formatDato(f.tilsyn.dato).replace(/ \d{4}$/, "") : undefined,
     };
   });
