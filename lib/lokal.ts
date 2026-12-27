@@ -278,6 +278,7 @@ export type SorterbarRad = {
   navn: string;
   kind: SmileyKind;
   label: string;
+  srTekst?: string;
   under: string;
   /** Dato for siste tilsyn (yyyy-mm-dd). */
   siste: string;

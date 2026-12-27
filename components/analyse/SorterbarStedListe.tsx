@@ -38,6 +38,7 @@ export default function SorterbarStedListe({ rader }: { rader: SorterbarRad[] })
           navn: r.navn,
           kind: r.kind,
           label: r.label,
+          srTekst: r.srTekst,
           under: r.under,
           meta: etter === "siste" || etter === "navn" ? formatDato(r.siste) : r.total ? `${r.smil}/${r.total}` : "–",
           metaTittel: etter === "siste" || etter === "navn" ? "Siste tilsyn" : "Ordinære tilsyn med smil",

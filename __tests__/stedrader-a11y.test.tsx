@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import AnalysePage from "@/app/(site)/analyse/page";
 import SisteSide from "@/app/(site)/siste/page";
+import LokalSide from "@/components/analyse/LokalSide";
 import OmradeSide from "@/components/analyse/OmradeSide";
 import StedRader, { tilsynSrTekst } from "@/components/analyse/StedRader";
 import StederSide from "@/components/analyse/StederSide";
 import { TilsynListe } from "@/components/analyse/TilsynListe";
+import { getLokalSide } from "@/lib/server/lokal";
 import { getOmrade, stedTupler, type Omrade } from "@/lib/server/omrader";
 import { filtrerSteder, stedRad } from "@/lib/stedliste";
 import type { Sted, Tilsyn } from "@/lib/types";
@@ -302,5 +304,32 @@ describe("StedRader skjermlesertekst for utfall og tilsynstype", () => {
 
     expect(dagForDagMatch![0]).toContain("ordinært tilsyn");
     expect(html).toContain("inkl. oppfølging");
+  });
+
+  it("gir nøyaktig ett utfall og én tilsynstype i sorterbar stedsliste på lokale kategori- og strøksider", () => {
+    for (const [kommune, slug] of [
+      ["oslo", "pizza"],
+      ["oslo", "grunerlokka"],
+    ] as const) {
+      const side = getLokalSide(kommune, slug);
+      expect(side, `Fant ikke /kommune/${kommune}/${slug}`).not.toBeNull();
+
+      const html = renderToStaticMarkup(<LokalSide side={side!} />);
+      const sectionMatch = html.match(/<section[^>]*id="steder"[\s\S]*?<\/section>/);
+      expect(sectionMatch, `Fant ikke #steder på /kommune/${kommune}/${slug}`).not.toBeNull();
+
+      const items = listItems(sectionMatch![0]);
+      expect(items.length).toBe(side!.steder.length);
+
+      let harOrdinaer = false;
+      let harOppfolging = false;
+      for (const item of items) {
+        const name = assertSingleVerdictAndType(item);
+        if (name.includes("ordinært tilsyn")) harOrdinaer = true;
+        if (name.includes("oppfølgingstilsyn")) harOppfolging = true;
+      }
+      expect(harOrdinaer).toBe(true);
+      expect(harOppfolging).toBe(true);
+    }
   });
 });

@@ -1,4 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { getLokalSide } from "../lib/server/lokal";
+import { SMILE_LABEL, smileFromKarakter } from "../lib/smile";
+import { fordeling, formatDato, ordinaereKarakterer, sisteTilsyn } from "../lib/stats";
+import type { Sted } from "../lib/types";
 
 test.describe("Sidevekt (#42)", () => {
   test("store kommunesider server-rendrer en kort liste og ett felles smilefjes-sprite", async ({ request }) => {
@@ -73,6 +77,71 @@ test.describe("Sidevekt (#42)", () => {
     tillat = true;
     await page.getByRole("button", { name: "Prøv igjen" }).click();
     await expect(page.getByText(/\d+ treff/)).toBeVisible();
+  });
+
+  test("Lokal sorterbar stedsliste: ordinære og oppfølgingsrader har riktig tilgjengelig navn før og etter sortering", async ({ page }) => {
+    const forventet = (s: Sted, modus: "dato" | "andel") => {
+      const siste = sisteTilsyn(s);
+      const smile = smileFromKarakter(siste.karakter);
+      const utfall = smile ? SMILE_LABEL[smile] : "Ukjent";
+      const type = siste.oppfolging ? "oppfølgingstilsyn" : "ordinært tilsyn";
+      const srTekst = `${utfall}, ${type}`;
+      const under = s.adresse || s.poststed;
+      const f = fordeling(ordinaereKarakterer(s));
+      const meta = modus === "dato" ? formatDato(siste.dato) : f.total ? `${f.smil}/${f.total}` : "–";
+      const navn = [srTekst, s.navn, under, meta].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+      return { navn, utfall, type, srTekst };
+    };
+
+    const sjekkEnkeltUtfallOgType = (tilgjengeligNavn: string, stedsnavn: string, utfall: string) => {
+      const utenSted = tilgjengeligNavn.replace(stedsnavn, " ");
+      expect(utenSted.match(/(ordinært tilsyn|oppfølgingstilsyn|\boppfølging\b)/gi)).toHaveLength(1);
+      const utfallRe = new RegExp(`\\b${utfall.replace(/ /g, "\\s+")}\\b`, "gi");
+      expect(utenSted.match(utfallRe)).toHaveLength(1);
+    };
+
+    for (const [kommune, slug] of [
+      ["oslo", "pizza"],
+      ["oslo", "grunerlokka"],
+    ] as const) {
+      const side = getLokalSide(kommune, slug);
+      expect(side).not.toBeNull();
+
+      const ordinaer = side!.steder.find((s) => !sisteTilsyn(s).oppfolging && ordinaereKarakterer(s).length > 0);
+      const oppfolging = side!.steder.find((s) => sisteTilsyn(s).oppfolging && ordinaereKarakterer(s).length > 0);
+      expect(ordinaer).toBeDefined();
+      expect(oppfolging).toBeDefined();
+
+      await page.goto(`/kommune/${kommune}/${slug}#steder`);
+      const steder = page.locator("#steder");
+
+      for (const s of [ordinaer!, oppfolging!]) {
+        const lenke = steder.locator(`ul a[href="/sted/${s.slug}"]`);
+        const f = forventet(s, "dato");
+        await expect(lenke).toHaveAccessibleName(f.navn);
+        await expect(lenke.locator("svg")).toHaveAttribute("aria-hidden", "true");
+        await expect(lenke.locator("svg")).not.toHaveAttribute("aria-label", /.+/);
+        sjekkEnkeltUtfallOgType(f.navn, s.navn, f.utfall);
+      }
+
+      // Sorter etter lavest andel smil (bytter meta fra dato til ordinær poengsum smil/total)
+      await steder.locator("label", { hasText: "Lavest andel smil" }).click();
+      for (const s of [ordinaer!, oppfolging!]) {
+        const lenke = steder.locator(`ul a[href="/sted/${s.slug}"]`);
+        const f = forventet(s, "andel");
+        await expect(lenke).toHaveAccessibleName(f.navn);
+        sjekkEnkeltUtfallOgType(f.navn, s.navn, f.utfall);
+      }
+
+      // Sorter etter navn (bytter meta tilbake til siste tilsynsdato)
+      await steder.locator("label", { hasText: "Navn" }).click();
+      for (const s of [ordinaer!, oppfolging!]) {
+        const lenke = steder.locator(`ul a[href="/sted/${s.slug}"]`);
+        const f = forventet(s, "dato");
+        await expect(lenke).toHaveAccessibleName(f.navn);
+        sjekkEnkeltUtfallOgType(f.navn, s.navn, f.utfall);
+      }
+    }
   });
 });
 
