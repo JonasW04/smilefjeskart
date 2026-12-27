@@ -80,6 +80,22 @@ test("Clarity krever aktivt valg og starter ikke på nytt etter stopp", async ({
   expect(kall).toHaveLength(1);
 });
 
+test("samtykketeksten sier at sidetittel og nettadresse ikke maskeres", async ({ page, baseURL }) => {
+  const { url, kall } = await klargjor(page, baseURL!);
+  await page.goto(url);
+  const invitasjon = page.locator("details").filter({ hasText: "Vil du hjelpe oss å forbedre stedsiden?" });
+  await invitasjon.locator("summary").click();
+  // Opplysningen må være synlig sammen med valget, før noe er sendt.
+  await expect(invitasjon.getByRole("button", { name: "Ja, start maskert opptak" })).toBeVisible();
+  const tekst = invitasjon.locator("p");
+  await expect(tekst).toBeVisible();
+  await expect(tekst).toContainText("Maskeringen skjuler teksten i sideinnholdet.");
+  await expect(tekst).toContainText("Den gjelder ikke sidetittelen og nettadressen.");
+  await expect(tekst).toContainText("kan sendes til Microsoft");
+  await expect(tekst).not.toContainText("Tekst skjules");
+  expect(kall).toEqual([]);
+});
+
 test("hele siden er maskert når Clarity-skriptet starter", async ({ page, baseURL }) => {
   const { url, kall } = await klargjor(page, baseURL!);
   await page.goto(url);

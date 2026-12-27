@@ -11,7 +11,7 @@ declare global {
 
 // Tillat bare en direkte, offentlig stedside uten parametere. Klientnavigering
 // fra f.eks. en bekreftelseslenke skal aldri starte et opptak.
-// Uten maskering i dokumentet kan vi ikke love at tekst skjules, og da starter ingenting.
+// Uten maskering i dokumentet kan vi ikke love at sideinnholdet skjules, og da starter ingenting.
 function kanDelta() {
   const innlasting = performance.getEntriesByType("navigation")[0];
   return location.origin === "https://smilefjeskartet.no" &&
@@ -79,9 +79,11 @@ export default function FrivilligAnalyse() {
     <details className="text-sm text-ink-soft">
       <summary className="cursor-pointer font-semibold">Vil du hjelpe oss å forbedre stedsiden?</summary>
       <p className="my-3 max-w-prose">
-        Hvis du sier ja, får Microsoft Clarity registrere klikk, rulling, sideadresse og enhetsinformasjon
-        for å vise oss et maskert opptak av besøket på denne siden. Tekst skjules. Vi bruker opptaket til å
-        forstå hva som er vanskelig å finne. Det er frivillig, og du kan stoppe når som helst.
+        Hvis du sier ja, får Microsoft Clarity registrere klikk, rulling og enhetsinformasjon for å vise oss
+        et maskert opptak av besøket på denne siden. Maskeringen skjuler teksten i sideinnholdet. Den gjelder
+        ikke sidetittelen og nettadressen. De er offentlige, viser hvilket sted du ser på, og kan sendes til
+        Microsoft. Vi bruker opptaket til å forstå hva som er vanskelig å finne. Det er frivillig, og du kan
+        stoppe når som helst.
         Valget gjelder bare denne sidevisningen.{" "}
         <a className="link" href="https://privacy.microsoft.com/nb-no/privacystatement" target="_blank" rel="noopener noreferrer">
           Les om personvern hos Microsoft
