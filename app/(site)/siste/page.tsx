@@ -205,7 +205,7 @@ export default function SisteSide() {
         <Flis
           etikett="Tilsyn"
           verdi={tall(alle.length)}
-          under={`${tall(ordinaere.length)} ordinære · ${tall(oppfolginger.length)} oppfølging (${perDag.size} dager)`}
+          under={`${tall(ordinaere.length)} ordinære · ${tall(oppfolginger.length)} oppfølgingstilsyn · ${perDag.size} ${perDag.size === 1 ? "dag" : "dager"} med tilsyn`}
         />
         <Flis
           etikett="Med smil (ordinære)"
@@ -240,7 +240,7 @@ export default function SisteSide() {
           <ul className="flex flex-wrap gap-2">
             {aktiveKommuner.map((k) => (
               <li key={k.slug}>
-                <Link className="chip" href={`/kommune/${k.slug}`}>
+                <Link className="chip" href={`/kommune/${k.slug}`} prefetch={false}>
                   <span>{k.navn}</span>
                   <span className="text-xs font-bold tabular-nums text-ink-soft">{tall(k.antall)}</span>
                 </Link>

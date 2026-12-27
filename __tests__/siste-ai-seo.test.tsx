@@ -55,10 +55,12 @@ describe("/siste SSR AI/SEO og datagrunnlag", () => {
     expect(fliser.length).toBe(4);
 
     const tilsynFlis = fliser[0];
+    const antallDager = new Set(alle.map((f) => f.tilsyn.dato)).size;
+    const dagTekst = antallDager === 1 ? "dag" : "dager";
     expect(tilsynFlis.etikett).toBe("Tilsyn");
-    expect(tilsynFlis.ddTekst).toContain(tall(alle.length));
-    expect(tilsynFlis.ddTekst).toContain(`${tall(ordinaere.length)} ordinære`);
-    expect(tilsynFlis.ddTekst).toContain(`${tall(oppfolginger.length)} oppfølging`);
+    expect(tilsynFlis.ddTekst).toBe(
+      `${tall(alle.length)} ${tall(ordinaere.length)} ordinære · ${tall(oppfolginger.length)} oppfølgingstilsyn · ${antallDager} ${dagTekst} med tilsyn`,
+    );
 
     const smilFlis = fliser[1];
     expect(smilFlis.etikett).toBe("Med smil (ordinære)");
