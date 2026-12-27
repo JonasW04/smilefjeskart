@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kindFromKarakter, smileySvg } from "@/lib/smiley";
-import { andel, formatDato, ordinaerFordeling, prosent, stedStats, tidSiden } from "@/lib/stats";
+import { andel, erGammeltTilsyn, formatDato, ordinaerFordeling, prosent, stedStats, tidSiden } from "@/lib/stats";
 import type { Sted, Tilsyn } from "@/lib/types";
 
 const t = (dato: string, karakter: number, oppfolging = false): Tilsyn => ({ dato, karakter, temaer: [karakter, 0, 0, 0], oppfolging });
@@ -37,6 +37,12 @@ describe("stats", () => {
     expect(tidSiden("2025-10-01", naa)).toBe("for ett år siden");
     expect(tidSiden("2023-01-01", naa)).toBe("for 3 år siden");
     expect(prosent(0.853)).toMatch(/^85\s%$/);
+  });
+
+  it("flags inspections strictly older than 730 days as stale", () => {
+    // 2026-06-01 minus 730 days is 2024-06-01; minus 731 days is 2024-05-31.
+    expect(erGammeltTilsyn("2024-06-01", "2026-06-01")).toBe(false);
+    expect(erGammeltTilsyn("2024-05-31", "2026-06-01")).toBe(true);
   });
 });
 
