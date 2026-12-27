@@ -14,6 +14,10 @@ export type StedRad = {
   srTekst?: string;
   /** Linje under navnet (adresse, kommune …). */
   under?: ReactNode;
+  /** Siste tilsynsdato, rendret separat fra den avkortede adresselinjen. */
+  dato?: string;
+  /** ISO-dato (yyyy-mm-dd) for <time dateTime>. */
+  datoIso?: string;
   /** Kort tall/dato til høyre. */
   meta?: string;
   metaTittel?: string;
@@ -40,7 +44,7 @@ const KOLONNER = {
 export default function StedRader({ rader, kolonner = 1 }: { rader: StedRad[]; kolonner?: keyof typeof KOLONNER }) {
   return (
     <ul
-      className={`grid gap-x-6 ${KOLONNER[kolonner]} [&_svg]:shrink-0 [&>li]:min-w-0 [&>li]:border-b [&>li]:border-line/10 [&_a]:-mx-2 [&_a]:flex [&_a]:items-center [&_a]:gap-2.5 [&_a]:rounded-xl [&_a]:px-2 [&_a]:py-1.5 [&_a:hover]:bg-accent-soft [&_a>span:not(.sr-only)]:min-w-0 [&_a>span:not(.sr-only)]:flex-1 [&_strong]:block [&_strong]:truncate [&_strong]:text-sm [&_strong]:font-semibold [&_a>span>span]:block [&_a>span>span]:truncate [&_a>span>span]:text-xs [&_a>span>span]:text-ink-soft [&_small]:shrink-0 [&_small]:text-xs [&_small]:font-semibold [&_small]:tabular-nums [&_small]:text-ink-soft`}
+      className={`grid gap-x-6 ${KOLONNER[kolonner]} [&_svg]:shrink-0 [&>li]:min-w-0 [&>li]:border-b [&>li]:border-line/10 [&_a]:-mx-2 [&_a]:flex [&_a]:items-center [&_a]:gap-2.5 [&_a]:rounded-xl [&_a]:px-2 [&_a]:py-1.5 [&_a:hover]:bg-accent-soft [&_a>span:not(.sr-only)]:min-w-0 [&_a>span:not(.sr-only)]:flex-1 [&_strong]:block [&_strong]:truncate [&_strong]:text-sm [&_strong]:font-semibold [&_a>span>span]:block [&_a>span>span]:truncate [&_a>span>span]:text-xs [&_a>span>span]:text-ink-soft [&_a>span>time]:block [&_a>span>time]:whitespace-nowrap [&_a>span>time]:text-xs [&_a>span>time]:tabular-nums [&_a>span>time]:text-ink-soft [&_small]:shrink-0 [&_small]:text-xs [&_small]:font-semibold [&_small]:tabular-nums [&_small]:text-ink-soft`}
     >
       {rader.map((r) => (
         <li key={r.key}>
@@ -50,8 +54,12 @@ export default function StedRader({ rader, kolonner = 1 }: { rader: StedRad[]; k
             {r.srTekst && <span className="sr-only">{`${r.srTekst} `}</span>}
             <span>
               <strong>{r.navn}</strong>
+              {r.under && " "}
               {r.under && <span>{r.under}</span>}
+              {r.dato && " "}
+              {r.dato && <time dateTime={r.datoIso}>{r.dato}</time>}
             </span>
+            {r.meta && " "}
             {r.meta && <small {...(r.metaTittel ? { title: r.metaTittel } : {})}>{r.meta}</small>}
           </a>
         </li>
