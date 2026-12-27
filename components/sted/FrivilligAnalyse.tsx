@@ -11,12 +11,13 @@ declare global {
 
 // Tillat bare en direkte, offentlig stedside uten parametere. Klientnavigering
 // fra f.eks. en bekreftelseslenke skal aldri starte et opptak.
+// Uten maskering i dokumentet kan vi ikke love at tekst skjules, og da starter ingenting.
 function kanDelta() {
   const innlasting = performance.getEntriesByType("navigation")[0];
   return location.origin === "https://smilefjeskartet.no" &&
     /^\/sted\/[^/]+$/.test(location.pathname) && !location.search && !location.hash &&
     innlasting?.name === location.href && !/[?#]/.test(document.referrer) &&
-    window.top === window.self && navigator.doNotTrack !== "1" &&
+    window.top === window.self && document.body.dataset.clarityMask === "true" && navigator.doNotTrack !== "1" &&
     !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl;
 }
 

@@ -3,6 +3,20 @@ import { KART, type KartData } from "../lib/types";
 
 const nettsted = "https://smilefjeskartet.no";
 
+// Kjøres som Clarity-taggen. Ser hva som er maskert i det skriptet starter, ikke etterpå.
+const clarityTag = `
+  window.testKø = window.clarity.q;
+  window.testMaskering = {
+    omrader: Object.fromEntries(["header", "main", "article h1", "footer"].map((velger) => [
+      velger,
+      [...document.querySelectorAll(velger)].map((el) =>
+        el.closest("[data-clarity-mask], [data-clarity-unmask]")?.getAttribute("data-clarity-mask") ?? null),
+    ])),
+    umaskert: document.querySelectorAll("[data-clarity-unmask]").length,
+    utenfor: [...document.body.querySelectorAll("*")].filter((el) => !el.closest('[data-clarity-mask="true"]')).length,
+  };
+`;
+
 // La pågående route.fetch/fulfill fullføre før Playwright frigjør svarene.
 // Next.js kan fortsatt forhåndslaste lenker etter siste synlige endring.
 test.afterEach(async ({ page }) => {
@@ -33,7 +47,7 @@ async function klargjor(page: Page, baseURL: string) {
     }
     if (url.hostname.endsWith(".clarity.ms")) {
       kall.push(url.href);
-      return route.fulfill({ contentType: "application/javascript", body: "window.testKø = window.clarity.q;" });
+      return route.fulfill({ contentType: "application/javascript", body: clarityTag });
     }
     return route.abort();
   });
@@ -64,6 +78,29 @@ test("Clarity krever aktivt valg og starter ikke på nytt etter stopp", async ({
   await page.getByRole("button", { name: /Stopp opptak/ }).click();
   await expect(valg).toBeVisible();
   expect(kall).toHaveLength(1);
+});
+
+test("hele siden er maskert når Clarity-skriptet starter", async ({ page, baseURL }) => {
+  const { url, kall } = await klargjor(page, baseURL!);
+  await page.goto(url);
+  await startOpptak(page);
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, "testMaskering"))).toEqual({
+    omrader: { header: ["true"], main: ["true"], "article h1": ["true"], footer: ["true"] },
+    umaskert: 0,
+    utenfor: 0,
+  });
+  expect(kall).toHaveLength(1);
+});
+
+test("Clarity starter ikke hvis maskeringen mangler", async ({ page, baseURL }) => {
+  const { url, kall } = await klargjor(page, baseURL!);
+  await page.goto(url);
+  await page.getByText("Vil du hjelpe oss å forbedre stedsiden?").click();
+  await page.evaluate(() => document.body.removeAttribute("data-clarity-mask"));
+  await page.getByRole("button", { name: "Ja, start maskert opptak" }).click();
+  expect(await page.evaluate(() => window.clarity === undefined)).toBe(true);
+  await expect(page.locator('script[src*="clarity.ms"]')).toHaveCount(0);
+  expect(kall).toEqual([]);
 });
 
 test("ingen invitasjon eller opptak på lenker med parametere", async ({ page, baseURL }) => {
