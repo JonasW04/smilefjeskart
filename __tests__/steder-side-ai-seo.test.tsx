@@ -127,8 +127,9 @@ describe("StederSide quotable summary, attribution, caveats, and per-venue dates
     expect(sectionMatch).not.toBeNull();
     const items = listItems(sectionMatch![0]);
     expect(items).toHaveLength(2);
-    expect(items[0]).toContain(`<span>${langAdresse}</span><time dateTime="2024-03-14">14. mars 2024</time>`);
-    expect(items[1]).toContain('<span>Torget 4</span><time dateTime="2025-06-15">15. juni 2025</time>');
+    expect(items[0]).toContain(`<span>${langAdresse}</span> <time dateTime="2024-03-14">14. mars 2024</time>`);
+    expect(items[1]).toContain('<span>Torget 4</span> <time dateTime="2025-06-15">15. juni 2025</time>');
+    expect(items[1].replace(/<[^>]*>/g, "")).toContain("Torget 4 15. juni 2025 0/1");
   });
 
   it("renders local date span, caveats, attribution, and separate per-venue dates for real municipalities", () => {

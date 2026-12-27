@@ -63,8 +63,8 @@ describe("place list for large area pages", () => {
     expect(html.match(/href="\/sted\//g)).toHaveLength(FORSTE_RADER);
     expect(html).toContain(`href="/sted/sted-${FORSTE_RADER - 1}"`);
     expect(html).not.toContain(`href="/sted/sted-${FORSTE_RADER}"`);
-    expect(html).toContain(`<span>${langAdresse}</span><time dateTime="2025-10-20">20. okt. 2025</time>`);
-    expect(html).toContain('<span>Gate 1</span><time dateTime="2025-10-20">20. okt. 2025</time>');
+    expect(html).toContain(`<span>${langAdresse}</span> <time dateTime="2025-10-20">20. okt. 2025</time>`);
+    expect(html).toContain('<span>Gate 1</span> <time dateTime="2025-10-20">20. okt. 2025</time>');
     expect(html).toContain("Smil, ordinært tilsyn");
     expect(html).toContain("Smil, oppfølgingstilsyn");
     expect(html).toContain(`Vis flere (${500 - FORSTE_RADER} igjen)`);

@@ -55,8 +55,10 @@ export default function StedRader({ rader, kolonner = 1 }: { rader: StedRad[]; k
             <span>
               <strong>{r.navn}</strong>
               {r.under && <span>{r.under}</span>}
+              {r.dato && " "}
               {r.dato && <time dateTime={r.datoIso}>{r.dato}</time>}
             </span>
+            {r.meta && " "}
             {r.meta && <small {...(r.metaTittel ? { title: r.metaTittel } : {})}>{r.meta}</small>}
           </a>
         </li>
