@@ -18,7 +18,7 @@ import { fylkeSlugFraNr, getOmrade, kommuneSlug } from "@/lib/server/omrader";
 import { forhandsbygdeSteder, merkeEierLenke, merkeEierTekst, merkeMarkdown, merkeSnippet, stedBeskrivelse, stedBrodsmulerLd, stedLd, stedTittel } from "@/lib/seo";
 import { KARAKTER_FORKLARING, SMILE_LABEL, TEMAER, isGraded, smileFromKarakter } from "@/lib/smile";
 import { kindFromKarakter } from "@/lib/smiley";
-import { andel, dagerMellom, fordeling, formatDato, ordinaereKarakterer, prosent, renRekke, sisteTilsyn, stedStats, tidSiden } from "@/lib/stats";
+import { andel, erGammeltTilsyn, fordeling, formatDato, ordinaereKarakterer, prosent, renRekke, sisteTilsyn, stedStats, tidSiden } from "@/lib/stats";
 import type { Sted } from "@/lib/types";
 
 type Params = { slug: string };
@@ -73,7 +73,7 @@ export default async function StedSide({ params }: { params: Promise<Params> }) 
   const kind = kindFromKarakter(siste.karakter);
   const hero = HERO_TEKST[kind];
   const stats = stedStats(s);
-  const gammel = dagerMellom(siste.dato, iDag) > 730;
+  const gammel = erGammeltTilsyn(siste.dato, iDag);
   const nabo = naermeste(s, 6);
   const kjede = s.kjedeSlug ? kjedeSteder(s.kjedeSlug).filter((k) => k.id !== s.id) : [];
   const egen = fordeling(ordinaereKarakterer(s));
