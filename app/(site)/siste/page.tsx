@@ -7,13 +7,15 @@ import StedRader, { tilsynSrTekst, type StedRad } from "@/components/analyse/Ste
 import { tall, UKEDAGER } from "@/lib/chart";
 import { erStille } from "@/lib/ferskhet";
 import { getDatasett, getSteder } from "@/lib/server/data";
-import { sluttDato } from "@/lib/server/omrader";
+import { getOmrade, kommuneSlug, sluttDato } from "@/lib/server/omrader";
 import { FERSK_DAGER, ferskeTilsyn, kontekst, type FerskTilsyn, type FerskType } from "@/lib/siste";
 import { SMILE_LABEL, smileFromKarakter } from "@/lib/smile";
 import { kindFromKarakter } from "@/lib/smiley";
 import { formatDato, prosent } from "@/lib/stats";
 
 const SITE = "https://smilefjeskartet.no";
+const DATASET_URL = "https://data.norge.no/datasets/288aa74c-e3d3-492e-9ede-e71503b3bfd9";
+const NLOD_URL = "https://data.norge.no/nlod/no/2.0";
 
 export const metadata: Metadata = {
   title: "Ferskt fra Mattilsynet – siste smilefjestilsyn | Smilefjeskartet",
@@ -84,7 +86,7 @@ function rader(liste: FerskTilsyn[], visDato = true): StedRad[] {
       label: s ? SMILE_LABEL[s] : "Ukjent",
       srTekst: tilsynSrTekst(f.tilsyn.karakter, f.tilsyn.oppfolging),
       under: underTekst(f, ekstra),
-      meta: visDato ? formatDato(f.tilsyn.dato).replace(/ \d{4}$/, "") : undefined,
+      meta: visDato ? formatDato(f.tilsyn.dato) : undefined,
     };
   });
 }
@@ -126,19 +128,40 @@ const HISTORIER: Array<{ type: FerskType; id: string; emoji: string; tittel: str
 
 export default function SisteSide() {
   const slutt = sluttDato();
-  const stille = erStille(slutt, getDatasett().generert.slice(0, 10));
+  const hentetIso = getDatasett().generert.slice(0, 10);
+  const hentetDato = formatDato(hentetIso);
+  const stille = erStille(slutt, hentetIso);
   const fra = new Date(Date.parse(slutt) - (FERSK_DAGER - 1) * 86_400_000).toISOString().slice(0, 10);
   const alle = ferskeTilsyn(getSteder(), slutt);
   const antall = (t: FerskType) => alle.filter((f) => f.type === t).length;
+  const ordinaere = alle.filter((f) => !f.tilsyn.oppfolging);
+  const oppfolginger = alle.filter((f) => f.tilsyn.oppfolging);
+  const ordinaerSmil = ordinaere.filter((f) => smileFromKarakter(f.tilsyn.karakter) === "smil").length;
+  const ordinaerMedResultat = ordinaere.filter((f) => smileFromKarakter(f.tilsyn.karakter) !== null).length;
   const medSmil = alle.filter((f) => smileFromKarakter(f.tilsyn.karakter) === "smil").length;
   const medResultat = alle.filter((f) => smileFromKarakter(f.tilsyn.karakter) !== null).length;
 
   const perDag = new Map<string, FerskTilsyn[]>();
+  const kommuneTelling = new Map<string, { slug: string; navn: string; antall: number }>();
   for (const f of alle) {
     const dag = perDag.get(f.tilsyn.dato) ?? [];
     dag.push(f);
     perDag.set(f.tilsyn.dato, dag);
+
+    const slug = kommuneSlug(f.sted.kommunenr);
+    if (slug) {
+      const eksisterende = kommuneTelling.get(slug);
+      if (eksisterende) {
+        eksisterende.antall += 1;
+      } else {
+        const navn = getOmrade("kommune", slug)?.visningsnavn ?? f.sted.kommune ?? slug;
+        kommuneTelling.set(slug, { slug, navn, antall: 1 });
+      }
+    }
   }
+  const aktiveKommuner = [...kommuneTelling.values()].sort(
+    (a, b) => b.antall - a.antall || a.navn.localeCompare(b.navn, "nb"),
+  );
 
   return (
     <article className="space-y-8">
@@ -147,7 +170,7 @@ export default function SisteSide() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <p className="text-sm font-bold uppercase tracking-wide text-ink-soft">
-              {formatDato(fra)} – {formatDato(slutt)}
+              {formatDato(fra)} – {formatDato(slutt)} · Hentet {hentetDato}
             </p>
             <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">Ferskt fra Mattilsynet</h1>
             <p className="text-lg text-ink-soft">
@@ -179,8 +202,16 @@ export default function SisteSide() {
       </header>
 
       <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Flis etikett="Tilsyn" verdi={tall(alle.length)} under={`på ${perDag.size} dager`} />
-        <Flis etikett="Med smil" verdi={medResultat ? prosent(medSmil / medResultat) : "–"} under={`${tall(medSmil)} av ${tall(medResultat)}, inkl. oppfølging`} />
+        <Flis
+          etikett="Tilsyn"
+          verdi={tall(alle.length)}
+          under={`${tall(ordinaere.length)} ordinære · ${tall(oppfolginger.length)} oppfølging (${perDag.size} dager)`}
+        />
+        <Flis
+          etikett="Med smil (ordinære)"
+          verdi={ordinaerMedResultat ? prosent(ordinaerSmil / ordinaerMedResultat) : "–"}
+          under={`${tall(ordinaerSmil)} av ${tall(ordinaerMedResultat)} ordinære${medResultat ? ` (${prosent(medSmil / medResultat)} inkl. oppfølging)` : ""}`}
+        />
         <Flis etikett="Sur munn" verdi={tall(antall("sur"))} under={`og ${tall(antall("strek"))} strekmunn`} />
         <Flis etikett="Comebacks" verdi={tall(antall("comeback"))} under={`og ${tall(antall("ny"))} nye steder`} />
       </dl>
@@ -196,6 +227,29 @@ export default function SisteSide() {
         })}
       </div>
 
+      {aktiveKommuner.length > 0 && (
+        <section id="kommuner" aria-labelledby="kommuner-tittel" className="card space-y-3 p-5 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="kommuner-tittel" className="font-display text-xl font-extrabold">
+              Aktive kommuner ({aktiveKommuner.length})
+            </h2>
+            <Link className="link text-sm" href="/kommune">
+              Alle kommuner →
+            </Link>
+          </div>
+          <ul className="flex flex-wrap gap-2">
+            {aktiveKommuner.map((k) => (
+              <li key={k.slug}>
+                <Link className="chip" href={`/kommune/${k.slug}`}>
+                  <span>{k.navn}</span>
+                  <span className="text-xs font-bold tabular-nums text-ink-soft">{tall(k.antall)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <Seksjon id="dag-for-dag" emoji="🗓️" tittel="Dag for dag" ingress="Alle tilsyn i perioden, nyeste først.">
         <div className="space-y-6">
           {[...perDag].map(([dato, liste]) => (
@@ -209,6 +263,33 @@ export default function SisteSide() {
           ))}
         </div>
       </Seksjon>
+
+      <section id="kilde-og-metode" aria-labelledby="kilde-og-metode-tittel" className="card space-y-2 p-5 sm:p-6">
+        <h2 id="kilde-og-metode-tittel" className="font-display text-xl font-extrabold">
+          Kilde og metode
+        </h2>
+        <p className="text-sm text-ink-soft">
+          Tallene bygger på Mattilsynets åpne datasett for smilefjestilsyn på{" "}
+          <a className="link" href={DATASET_URL} target="_blank" rel="noopener noreferrer">
+            data.norge.no
+          </a>
+          , lisensiert under{" "}
+          <a className="link" href={NLOD_URL} target="_blank" rel="noopener noreferrer">
+            NLOD 2.0
+          </a>
+          . Datasettet ble hentet {hentetDato} (nyeste registrerte tilsyn {formatDato(slutt)}). Smilefjeskartet er et
+          uavhengig prosjekt og er ikke tilknyttet Mattilsynet. Les mer om metoden og forskjellen på ordinære tilsyn og
+          oppfølgingstilsyn på{" "}
+          <Link className="link" href="/om">
+            Om Smilefjeskartet
+          </Link>
+          , eller se månedlige tall i{" "}
+          <Link className="link" href="/rapport">
+            månedsrapporten
+          </Link>
+          .
+        </p>
+      </section>
     </article>
   );
 }

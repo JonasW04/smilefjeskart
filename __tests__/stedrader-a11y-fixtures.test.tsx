@@ -126,29 +126,29 @@ describe("Komplette tilgjengelige lenkenavn for ordinære rader, oppfølging, co
     const comebackItems = listItems(comebackMatch![0]);
     expect(comebackItems).toHaveLength(2);
 
-    expect(accessibleLinkName(comebackItems[0])).toBe("Smil, oppfølgingstilsyn Dobbel Kro Oslo · Fra sur munn 15. des.");
-    expect(visibleLinkText(comebackItems[0])).toBe("Dobbel Kro Oslo · Fra sur munn til smil · oppfølging 15. des.");
+    expect(accessibleLinkName(comebackItems[0])).toBe("Smil, oppfølgingstilsyn Dobbel Kro Oslo · Fra sur munn 15. des. 2025");
+    expect(visibleLinkText(comebackItems[0])).toBe("Dobbel Kro Oslo · Fra sur munn til smil · oppfølging 15. des. 2025");
 
-    expect(accessibleLinkName(comebackItems[1])).toBe("Smil, ordinært tilsyn Fjord Kafe Bergen · Fra strekmunn 14. des.");
-    expect(visibleLinkText(comebackItems[1])).toBe("Fjord Kafe Bergen · Fra strekmunn til smil 14. des.");
+    expect(accessibleLinkName(comebackItems[1])).toBe("Smil, ordinært tilsyn Fjord Kafe Bergen · Fra strekmunn 14. des. 2025");
+    expect(visibleLinkText(comebackItems[1])).toBe("Fjord Kafe Bergen · Fra strekmunn til smil 14. des. 2025");
 
     // Sur munn (samme sted som comeback-raden, tidligere ordinært tilsyn)
     const surMatch = html.match(/<section[^>]*id="sur"[\s\S]*?<\/section>/);
     expect(surMatch).not.toBeNull();
     const surItems = listItems(surMatch![0]);
     expect(surItems).toHaveLength(1);
-    expect(accessibleLinkName(surItems[0])).toBe("Sur munn, ordinært tilsyn Dobbel Kro Oslo · Første tilsyn · Rutiner 10. des.");
+    expect(accessibleLinkName(surItems[0])).toBe("Sur munn, ordinært tilsyn Dobbel Kro Oslo · Første tilsyn · Rutiner 10. des. 2025");
 
     // Strekmunn (oppfølgingstilsyn – ingen dobbel «oppfølging», beholder «Opp fra sur munn»)
     const strekMatch = html.match(/<section[^>]*id="strek"[\s\S]*?<\/section>/);
     expect(strekMatch).not.toBeNull();
     const strekItems = listItems(strekMatch![0]);
     expect(strekItems).toHaveLength(1);
-    expect(accessibleLinkName(strekItems[0])).toBe("Strekmunn, oppfølgingstilsyn Brygga Grill Bergen · Opp fra sur munn · Lokaler 13. des.");
-    expect(visibleLinkText(strekItems[0])).toBe("Brygga Grill Bergen · Opp fra sur munn · Lokaler · oppfølging 13. des.");
+    expect(accessibleLinkName(strekItems[0])).toBe("Strekmunn, oppfølgingstilsyn Brygga Grill Bergen · Opp fra sur munn · Lokaler 13. des. 2025");
+    expect(visibleLinkText(strekItems[0])).toBe("Brygga Grill Bergen · Opp fra sur munn · Lokaler · oppfølging 13. des. 2025");
 
     // Dag for dag: inneholder begge tilsynene for Dobbel Kro med riktig utfall og tilsynstype
-    const dagMatch = html.match(/<section[^>]*id="dag-for-dag"[\s\S]*?<\/section><\/article>/);
+    const dagMatch = html.match(/<section[^>]*id="dag-for-dag"[\s\S]*?<\/section>(?=<section[^>]*id="kilde-og-metode")/);
     expect(dagMatch).not.toBeNull();
     const dagNames = listItems(dagMatch![0]).map(accessibleLinkName);
     expect(dagNames).toEqual([
