@@ -62,7 +62,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="nb">
+      {/* Clarity arver maskeringen herfra. Den dekker topp, innhold, bunn og alt som legges rett i body. */}
       <body
+        data-clarity-mask="true"
         className={`${figtree.variable} ${bricolage.variable} antialiased`}
       >
         <SmileySprite />
