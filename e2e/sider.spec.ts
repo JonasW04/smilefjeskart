@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { STORE_KOMMUNER } from "../components/kart/KartVenter";
+import { getDatasett } from "../lib/server/data";
 import { getLokalSide } from "../lib/server/lokal";
+import { sluttDato } from "../lib/server/omrader";
 import { SMILE_LABEL, smileFromKarakter } from "../lib/smile";
 import { fordeling, formatDato, ordinaereKarakterer, sisteTilsyn } from "../lib/stats";
 import type { Sted } from "../lib/types";
@@ -361,11 +364,87 @@ test.describe("Mobil og forside (#44)", () => {
     await expect(venstreKnapp).toBeVisible();
   });
 
-  test("forsiden har innhold og lenker i HTML-en før kartet er lastet", async ({ request }) => {
-    const html = await (await request.get("/")).text();
+  test("forsiden har siterbar oversikt, tall, dato, kildehenvisning, engelsk sammendrag og lenker i SSR-HTML", async ({ request }) => {
+    const res = await request.get("/");
+    expect(res.status()).toBe(200);
+    const html = await res.text();
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
-    for (const href of ["/siste", "/kommune", "/varsling"]) expect(main).toContain(`href="${href}"`);
-    expect(main).toContain("Teller smilefjes");
+    const utenScriptOgNoscript = main
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "")
+      .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/g, "");
+    const synligTekst = utenScriptOgNoscript.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+    const datasett = getDatasett();
+    const antallPaaKartet = datasett.steder.filter((s) => s.lat !== null && s.lng !== null).length;
+    const sisteDatoIso = sluttDato();
+    const sisteDatoTekst = formatDato(sisteDatoIso);
+    const norm = (s: string) => s.replace(/\s+/g, " ");
+    const antallTilsyn = norm(datasett.antallTilsyn.toLocaleString("nb-NO"));
+    const antallSteder = norm(datasett.steder.length.toLocaleString("nb-NO"));
+    const antallKart = norm(antallPaaKartet.toLocaleString("nb-NO"));
+
+    expect(utenScriptOgNoscript.match(/<h1\b/g)).toHaveLength(1);
+    expect(synligTekst).toContain("Teller smilefjes");
+    expect(synligTekst).toContain("Mattilsynets smilefjestilsyn siden 2016");
+    expect(synligTekst).toContain(
+      `Smilefjeskartet samler ${antallTilsyn} smilefjestilsyn fra Mattilsynet hos ${antallSteder} restauranter, kafeer og andre serveringssteder i datasettet (hvorav ${antallKart} vises på kartet), oppdatert hver morgen.`,
+    );
+    expect(synligTekst).not.toContain("på ett kart");
+    expect(synligTekst.split(sisteDatoTekst)).toHaveLength(2);
+    expect(synligTekst).toContain("før du bestiller bord");
+    expect(synligTekst).toContain("ordinære tilsyn og oppfølgingstilsyn");
+    expect(synligTekst).toContain("Vi er ikke tilknyttet Mattilsynet");
+    expect(synligTekst).toContain("Mattilsynet");
+    expect(synligTekst).toContain("NLOD 2.0");
+    expect(utenScriptOgNoscript).toContain('lang="en"');
+    expect(synligTekst).toContain(
+      "independent interactive map of hygiene inspection results from Mattilsynet (the Norwegian Food Safety Authority) in Norway since 2016",
+    );
+    expect(utenScriptOgNoscript).toContain('href="https://data.norge.no/datasets/288aa74c-e3d3-492e-9ede-e71503b3bfd9"');
+    expect(utenScriptOgNoscript).toContain('href="https://data.norge.no/nlod/no/2.0"');
+
+    for (const href of ["/om", "/siste", "/analyse", "/rapport", "/kommune", "/varsling"]) {
+      expect(utenScriptOgNoscript).toContain(`href="${href}"`);
+    }
+    for (const [slug] of STORE_KOMMUNER) {
+      expect(utenScriptOgNoscript).toContain(`href="/kommune/${slug}"`);
+    }
+  });
+
+  test.describe("uten JavaScript på mobil", () => {
+    test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
+
+    test("viser noscript-melding, skjuler telleren, ruller til NLOD og lar brukeren åpne /kommune", async ({ page }) => {
+      await page.goto("/");
+      const noscriptOverskrift = page.locator("noscript p").first();
+      await expect(noscriptOverskrift).toHaveText("Kartet trenger JavaScript 🙈");
+      await expect(noscriptOverskrift).toBeVisible();
+      await expect(page.getByText("Teller smilefjes…")).toBeHidden();
+
+      const nlodLenke = page.getByRole("link", { name: "NLOD 2.0" });
+      await nlodLenke.scrollIntoViewIfNeeded();
+      await expect(nlodLenke).toBeInViewport();
+
+      await page.getByRole("link", { name: /Finn kommunen din/ }).click();
+      await expect(page).toHaveURL(/\/kommune$/);
+    });
+  });
+
+  test("forsiden hydrerer uten advarsler og fjerner venteskjermen når kartet er klart", async ({ page }) => {
+    const konsollFeil: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "warning" || msg.type() === "error") {
+        const tekst = msg.text();
+        const url = msg.location().url;
+        if (!tekst.includes("insights") && !url.includes("/_vercel/insights/")) konsollFeil.push(tekst);
+      }
+    });
+    page.on("pageerror", (err) => konsollFeil.push(err.message));
+
+    await page.goto("/");
+    await expect(page.locator(".kart-klynge").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('section[aria-label="Om Smilefjeskartet"]')).toHaveCount(0);
+    expect(konsollFeil).toEqual([]);
   });
 
   test("/om viser åpne FAQ-svar, sjekkguide, forbehold og engelsk oppsummering i HTML-en", async ({ request }) => {

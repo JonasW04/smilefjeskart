@@ -1,5 +1,21 @@
+"use client";
+
+import { createContext, useContext } from "react";
 import Link from "next/link";
 import Smiley from "@/components/Smiley";
+
+export type ForsideOversikt = {
+  antallSteder: number;
+  antallPaaKartet: number;
+  antallTilsyn: number;
+  sisteDatoIso: string;
+  sisteDatoTekst: string;
+};
+
+export const ForsideOversiktContext = createContext<ForsideOversikt | null>(null);
+
+const DATASET_URL = "https://data.norge.no/datasets/288aa74c-e3d3-492e-9ede-e71503b3bfd9";
+const NLOD_URL = "https://data.norge.no/nlod/no/2.0";
 
 /**
  * Kommunene med flest steder (1 362 i Oslo ned til 116 i Asker i november 2026). Står i forsidens første HTML,
@@ -21,6 +37,9 @@ export const STORE_KOMMUNER = [
 const SNARVEIER = [
   { href: "/siste", tekst: "🥐 Ferske tilsyn" },
   { href: "/kommune", tekst: "📍 Finn kommunen din" },
+  { href: "/om", tekst: "Om tjenesten" },
+  { href: "/analyse", tekst: "Analyse" },
+  { href: "/rapport", tekst: "Smilefjes-rapporten" },
   { href: "/varsling", tekst: "🔔 Få varsel på e-post" },
 ] as const;
 
@@ -31,9 +50,11 @@ const SNARVEIER = [
  * JavaScript står den igjen med en forklaring i stedet for telleren.
  */
 export default function KartVenter() {
+  const oversikt = useContext(ForsideOversiktContext);
+
   return (
-    <div className="absolute inset-0 z-30 grid place-items-center overflow-y-auto bg-paper p-5">
-      <div className="max-w-md text-center">
+    <div className="absolute inset-0 z-30 flex overflow-y-auto bg-paper p-5">
+      <section aria-label="Om Smilefjeskartet" className="m-auto w-full max-w-lg text-center">
         <div role="status" className="kart-venter-status">
           <div className="flex justify-center gap-2" aria-hidden>
             {(["smil", "strek", "sur"] as const).map((k, i) => (
@@ -47,23 +68,52 @@ export default function KartVenter() {
         {/* Uten JavaScript skjules telleren (globals.css), og dette vises i stedet. */}
         <noscript>
           <p className="font-display text-2xl font-extrabold">Kartet trenger JavaScript 🙈</p>
-          <p className="mt-2">
-            Slå på JavaScript for å bruke kartet, eller les mer på <a className="link" href="/om">om-siden</a> og i{" "}
-            <a className="link" href="/analyse">analysen</a>.
+          <p className="mt-1 text-sm text-ink-soft">
+            Du kan fortsatt utforske tilsyn og statistikk via lenkene under.
           </p>
         </noscript>
+        <h2 className="mt-3 font-display text-xl font-extrabold tracking-tight text-ink">
+          Mattilsynets smilefjestilsyn siden 2016
+        </h2>
         <p className="mt-2 text-sm text-ink-soft">
-          Alle Mattilsynets smilefjestilsyn siden 2016 på ett kart, oppdatert hver morgen.
+          {oversikt ? (
+            <>
+              Smilefjeskartet samler{" "}
+              <strong className="text-ink">{oversikt.antallTilsyn.toLocaleString("nb-NO")}</strong> smilefjestilsyn fra
+              Mattilsynet hos{" "}
+              <strong className="text-ink">{oversikt.antallSteder.toLocaleString("nb-NO")}</strong> restauranter, kafeer
+              og andre serveringssteder i datasettet (hvorav{" "}
+              <strong className="text-ink">{oversikt.antallPaaKartet.toLocaleString("nb-NO")}</strong> vises på kartet),
+              oppdatert hver morgen. Nyeste tilsyn i dataene er fra{" "}
+              <time dateTime={oversikt.sisteDatoIso}>{oversikt.sisteDatoTekst}</time>.
+            </>
+          ) : (
+            "Smilefjeskartet samler Mattilsynets smilefjestilsyn hos restauranter, kafeer og andre serveringssteder i Norge siden 2016, oppdatert hver morgen."
+          )}
         </p>
-        <ul className="mt-4 flex flex-wrap justify-center gap-2">
-          {SNARVEIER.map((s) => (
-            <li key={s.href}>
-              <Link href={s.href} className="inline-flex rounded-full border-2 border-line bg-card px-3 py-1.5 text-sm font-bold hover:bg-accent-soft">
-                {s.tekst}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="mt-2 text-sm text-ink-soft">
+          Vil du sjekke en kafé eller restaurant før du bestiller bord? Søk opp stedet på kartet eller i kommunelisten
+          for å se tidligere ordinære tilsyn og oppfølgingstilsyn.
+        </p>
+        <p lang="en" className="mt-2 text-xs text-ink-soft">
+          Smilefjeskartet is an independent interactive map of hygiene inspection results from Mattilsynet (the
+          Norwegian Food Safety Authority) in Norway since 2016.
+        </p>
+        <nav aria-label="Utforsk Smilefjeskartet" className="mt-4">
+          <ul className="flex flex-wrap justify-center gap-2">
+            {SNARVEIER.map((s) => (
+              <li key={s.href}>
+                <Link
+                  href={s.href}
+                  prefetch={false}
+                  className="inline-flex rounded-full border-2 border-line bg-card px-3 py-1.5 text-sm font-bold hover:bg-accent-soft"
+                >
+                  {s.tekst}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <nav aria-label="Største byer" className="mt-4 text-sm text-ink-soft">
           Smilefjes i{" "}
           {STORE_KOMMUNER.map(([slug, navn], i) => (
@@ -75,7 +125,20 @@ export default function KartVenter() {
             </span>
           ))}
         </nav>
-      </div>
+        <footer className="mt-5 border-t border-line/20 pt-3 text-xs text-ink-soft">
+          <p>
+            Vi er <strong className="text-ink">ikke tilknyttet Mattilsynet</strong>. Data:{" "}
+            <a className="link" href={DATASET_URL} target="_blank" rel="noopener noreferrer">
+              Mattilsynet
+            </a>{" "}
+            (
+            <a className="link" href={NLOD_URL} target="_blank" rel="noopener noreferrer">
+              NLOD 2.0
+            </a>
+            ).
+          </p>
+        </footer>
+      </section>
     </div>
   );
 }
