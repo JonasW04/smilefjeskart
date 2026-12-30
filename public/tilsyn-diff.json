@@ -1,5 +1,35 @@
 [
   {
+    "generatedAt": "2026-12-30T13:29:56.255Z",
+    "previousDownload": "2026-12-29T14:19:47.885Z",
+    "summary": {
+      "previousTotal": 8529,
+      "currentTotal": 8528,
+      "newCount": 0,
+      "changedCount": 1,
+      "removedCount": 1
+    },
+    "newInspections": [],
+    "changedInspections": [
+      {
+        "tilsynsobjektid": "Z2506301259272351024ELCKE_Tilsynsobjekt",
+        "orgnummer": "935549124",
+        "navn": "Babbit",
+        "adresse": "Kongsvingervegen 3, 2040, Kløfta",
+        "dato": "29122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 1,
+        "karakter3": 1,
+        "karakter4": 1,
+        "status": "1"
+      }
+    ],
+    "removedIds": [
+      "Z2406051114210790128NGBXY_Tilsynsobjekt"
+    ]
+  },
+  {
     "generatedAt": "2026-12-29T14:19:47.885Z",
     "previousDownload": "2026-12-28T15:15:51.692Z",
     "summary": {
