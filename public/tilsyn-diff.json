@@ -1,5 +1,35 @@
 [
   {
+    "generatedAt": "2026-12-31T13:44:57.282Z",
+    "previousDownload": "2026-12-30T13:29:56.255Z",
+    "summary": {
+      "previousTotal": 8528,
+      "currentTotal": 8527,
+      "newCount": 0,
+      "changedCount": 1,
+      "removedCount": 1
+    },
+    "newInspections": [],
+    "changedInspections": [
+      {
+        "tilsynsobjektid": "Z1912271118015873140YYLWD_Tilsynsobjekt",
+        "orgnummer": "972256242",
+        "navn": "Napoli Restaurant og Pizzeria",
+        "adresse": "Kongens gate 32, 7012, Trondheim",
+        "dato": "30122026",
+        "karakter": 0,
+        "karakter1": 0,
+        "karakter2": 0,
+        "karakter3": 0,
+        "karakter4": 1,
+        "status": "1"
+      }
+    ],
+    "removedIds": [
+      "Z1903131456046700128OAWHO_Tilsynsobjekt"
+    ]
+  },
+  {
     "generatedAt": "2026-12-30T13:29:56.255Z",
     "previousDownload": "2026-12-29T14:19:47.885Z",
     "summary": {
