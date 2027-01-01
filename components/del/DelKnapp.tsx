@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { kanoniskDelLenke } from "@/lib/deling";
 import { del, type DelUtfall } from "./deling";
 
 type Props = {
@@ -29,7 +30,7 @@ export default function DelKnapp({ etikett, tittel, url, tekst, kopierTekst = fa
       type="button"
       className={className}
       onClick={async () => {
-        const lenke = new URL(url, window.location.origin).toString();
+        const lenke = kanoniskDelLenke(url);
         setUtfall(await del({ title: tittel, text: tekst, url: lenke }, kopierTekst && tekst ? `${tekst} ${lenke}` : lenke));
       }}
     >

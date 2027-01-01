@@ -515,3 +515,84 @@ test.describe("Mobil og forside (#44)", () => {
     expect(advarsler.filter((t) => t.includes("could not be loaded"))).toEqual([]);
   });
 });
+
+test.describe("Deling og kopiering", () => {
+  test("DelKnapp på stedsside deler kanonisk domene uten spørringsparametre på PC og mobil", async ({ page, context, browser }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/kommune/oslo");
+    const stedHref = (await page.locator("#steder ul a").first().getAttribute("href"))!;
+    expect(stedHref).toMatch(/^\/sted\//);
+    const kanoniskUrl = `https://smilefjeskartet.no${stedHref}`;
+
+    await page.goto(`${stedHref}?utm_source=test&foo=bar`);
+    await page.getByRole("button", { name: /Del resultat/ }).click();
+    await expect(page.getByRole("button", { name: /Kopiert!/ })).toBeVisible();
+    const kopiert = await page.evaluate(() => navigator.clipboard.readText());
+    expect(kopiert).toBe(kanoniskUrl);
+
+    const mobilContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const mobilSide = await mobilContext.newPage();
+    await mobilSide.addInitScript(() => {
+      const w = window as unknown as { __shareCalls: ShareData[] };
+      w.__shareCalls = [];
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: async (data: ShareData) => {
+          w.__shareCalls.push(data);
+        },
+      });
+      Object.defineProperty(navigator, "canShare", {
+        configurable: true,
+        value: () => true,
+      });
+    });
+
+    await mobilSide.goto(`${stedHref}?utm_source=test&foo=bar`);
+    await mobilSide.getByRole("button", { name: /Del resultat/ }).click();
+    const shareCalls = await mobilSide.evaluate(() => (window as unknown as { __shareCalls: ShareData[] }).__shareCalls);
+    expect(shareCalls).toHaveLength(1);
+    expect(shareCalls[0].url).toBe(kanoniskUrl);
+    await mobilContext.close();
+  });
+
+  test("KopierKode faller tilbake til execCommand og viser feilmelding når begge kopieringsveiene feiler", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __execCommandCalls: string[]; __execCommandResult: boolean };
+      w.__execCommandCalls = [];
+      w.__execCommandResult = true;
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async () => {
+            throw new DOMException("Blocked", "NotAllowedError");
+          },
+        },
+      });
+      document.execCommand = (cmd: string) => {
+        w.__execCommandCalls.push(cmd);
+        return w.__execCommandResult;
+      };
+    });
+
+    await page.goto("/kommune/oslo");
+    const seksjon = page.locator("#bygg-inn");
+    const knapp = seksjon.getByRole("button");
+    await knapp.scrollIntoViewIfNeeded();
+
+    await knapp.click();
+    await expect(knapp).toContainText("Kopiert!");
+    const calls = await page.evaluate(() => (window as unknown as { __execCommandCalls: string[] }).__execCommandCalls);
+    expect(calls).toEqual(["copy"]);
+
+    await page.evaluate(() => {
+      (window as unknown as { __execCommandResult: boolean }).__execCommandResult = false;
+    });
+    await knapp.click();
+    await expect(knapp).toContainText("Marker og kopier selv");
+    await expect(knapp).not.toContainText("Kopiert!");
+  });
+});
