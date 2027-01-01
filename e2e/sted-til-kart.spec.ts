@@ -241,6 +241,45 @@ test.describe("Mobil: stedsside til kart og StedPanel", () => {
 
     await expect(page.locator(`aside[aria-label="Om ${aktiv.navn}"]`)).toBeVisible({ timeout: 15_000 });
   });
+
+  // Stedssiden og StedPanel skal begge advare når siste tilsyn er eldre enn 730 dager.
+  test("gammelt tilsyn (> 2 år) viser samme foreldelsesadvarsel i StedPanel som på stedssiden", async ({ page }) => {
+    await page.setViewportSize(MOBIL);
+    const { gammel } = hentTestSteder();
+
+    await page.goto(`/sted/${encodeURIComponent(gammel.slug)}`);
+    await expect(page.getByText(/over to år siden forrige tilsyn/i)).toBeVisible();
+
+    await page.getByRole("link", { name: /Vis på kartet/ }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("sted")).toBe(gammel.slug);
+
+    const panel = page.locator(`aside[aria-label="Om ${gammel.navn}"]`);
+    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toContainText(/over to år siden/i);
+  });
+
+  // Et ferdiglastet StedPanel skal være synlig selv om tiles.openfreemap.org henger eller feiler før style.load.
+  test("venteskjermen dekker ikke et lastet StedPanel når bakgrunnskartet henger eller avbrytes", async ({ page }) => {
+    await page.setViewportSize(MOBIL);
+    const { aktiv } = hentTestSteder();
+
+    await page.route("**/tiles.openfreemap.org/**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 10_000));
+      await route.abort();
+    });
+
+    await page.goto(`/?sted=${encodeURIComponent(aktiv.slug)}`);
+
+    const panel = page.locator(`aside[aria-label="Om ${aktiv.navn}"]`);
+    await expect(panel).toBeVisible({ timeout: 15_000 });
+
+    const erSynligOverst = await panel.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const treff = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(40, rect.height / 2));
+      return treff !== null && el.contains(treff);
+    });
+    expect(erSynligOverst).toBe(true);
+  });
 });
 
 test.describe("Kjente mobilfeil (regression guards klare til aktivering)", () => {
@@ -273,46 +312,5 @@ test.describe("Kjente mobilfeil (regression guards klare til aktivering)", () =>
       expect(tilgjengeligHoyde).toBeGreaterThanOrEqual(80);
       expect(panelBoks.y).toBeLessThan(kartBoks.y + kartBoks.height);
     }
-  });
-
-  // Kjent feil: Stedssiden viser advarselen «Det er over to år siden forrige tilsyn – ting kan ha endret seg siden.»
-  // når siste tilsyn er eldre enn 730 dager, men StedPanel viser ingen tilsvarende advarsel på kartet.
-  test.fixme("gammelt tilsyn (> 2 år) viser samme foreldelsesadvarsel i StedPanel som på stedssiden", async ({ page }) => {
-    await page.setViewportSize(MOBIL);
-    const { gammel } = hentTestSteder();
-
-    await page.goto(`/sted/${encodeURIComponent(gammel.slug)}`);
-    await expect(page.getByText(/over to år siden forrige tilsyn/i)).toBeVisible();
-
-    await page.getByRole("link", { name: /Vis på kartet/ }).click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("sted")).toBe(gammel.slug);
-
-    const panel = page.locator(`aside[aria-label="Om ${gammel.navn}"]`);
-    await expect(panel).toBeVisible({ timeout: 15_000 });
-    await expect(panel).toContainText(/over to år siden/i);
-  });
-
-  // Kjent feil: Når bakgrunnskartet (tiles.openfreemap.org) henger eller feiler før style.load,
-  // ligger KartVenter med z-30 over et ferdiglastet StedPanel med z-20 og skjuler stedet for brukeren.
-  test.fixme("KartVenter (z-30) dekker ikke et lastet StedPanel (z-20) når bakgrunnskartet henger eller avbrytes", async ({ page }) => {
-    await page.setViewportSize(MOBIL);
-    const { aktiv } = hentTestSteder();
-
-    await page.route("**/tiles.openfreemap.org/**", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 10_000));
-      await route.abort();
-    });
-
-    await page.goto(`/?sted=${encodeURIComponent(aktiv.slug)}`);
-
-    const panel = page.locator(`aside[aria-label="Om ${aktiv.navn}"]`);
-    await expect(panel).toBeVisible({ timeout: 15_000 });
-
-    const erSynligOverst = await panel.evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      const treff = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(40, rect.height / 2));
-      return treff !== null && el.contains(treff);
-    });
-    expect(erSynligOverst).toBe(true);
   });
 });
