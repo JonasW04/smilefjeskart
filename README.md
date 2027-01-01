@@ -20,7 +20,7 @@
 
 ![Analysesiden «Smilefjes i tall» med nøkkeltall for hele landet](docs/images/analyse.jpg)
 
-Tjenesten er uoffisiell og ikke tilknyttet Mattilsynet.
+Tjenesten er laget av Wiger Software. Den er uoffisiell og ikke tilknyttet Mattilsynet. Kontakt: [hei@jonasaw.no](mailto:hei@jonasaw.no).
 
 ## Slik er det laget
 

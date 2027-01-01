@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AVSENDER, KONTAKT_EPOST, ORGNR } from "@/lib/avsender";
 import { kommuner, sluttDato } from "@/lib/server/omrader";
 import { formatDato } from "@/lib/stats";
 import Smiley from "./Smiley";
@@ -36,6 +37,12 @@ export default function SiteFooter() {
               NLOD 2.0
             </a>
             ) · Adresser: Kartverket · Kart: OpenStreetMap
+          </p>
+          <p className="text-ink-soft">
+            Laget av <strong className="text-ink">{AVSENDER}</strong> · Org.nr. {ORGNR} · Kontakt:{" "}
+            <a className="link" href={`mailto:${KONTAKT_EPOST}`}>
+              {KONTAKT_EPOST}
+            </a>
           </p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 font-semibold sm:flex-col sm:items-end sm:gap-1 sm:text-right">

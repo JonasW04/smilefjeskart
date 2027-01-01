@@ -5,6 +5,7 @@
  * Smilefjesene er PNG-er på nettstedet (public/epost/*.png) fordi mange klienter blokkerer
  * SVG og data-URI-er.
  */
+import { AVSENDER, KONTAKT_EPOST, ORGNR } from "../avsender";
 import { formatDato } from "../stats";
 import { SMILE_LABEL, smileFromKarakter, type Smile } from "../smile";
 import { escapeHtml } from "../text";
@@ -86,6 +87,7 @@ ${o.innhold}
 <tr><td style="padding:16px 8px 0;${FONT}font-size:12px;line-height:1.5;color:${F.soft};">
 ${o.bunn}
 <p style="margin:8px 0 0;">Smilefjeskartet er et uavhengig prosjekt og er ikke tilknyttet Mattilsynet. Data: Mattilsynet (NLOD 2.0).</p>
+<p style="margin:8px 0 0;">Laget av ${AVSENDER} · Org.nr. ${ORGNR} · <a href="mailto:${KONTAKT_EPOST}" style="color:${F.accent};">${KONTAKT_EPOST}</a></p>
 </td></tr>
 </table>
 </td></tr>
@@ -125,6 +127,7 @@ ${knapp(o.bekreftUrl, "Ja, send meg varsler")}
     "Har du ikke bedt om dette? Da kan du trygt overse e-posten. Forespørselen slettes automatisk etter 48 timer.",
     "",
     "Smilefjeskartet er ikke tilknyttet Mattilsynet.",
+    `Laget av ${AVSENDER}, org.nr. ${ORGNR}. Kontakt: ${KONTAKT_EPOST}`,
   ].join("\n");
   return { emne, preheader, tekst, html: ramme({ siteUrl: o.siteUrl, preheader, innhold, bunn }) };
 }
@@ -230,6 +233,7 @@ ${knapp(`${o.siteUrl}/`, "🗺️ Åpne kartet")}`;
     `Du får denne e-posten fordi du har bedt om varsler om ${filterTekst(o.abo.filtre)} ${hvor}.`,
     `Meld deg av (bekreft på neste side): ${o.avmeldUrl}`,
     "Smilefjeskartet er ikke tilknyttet Mattilsynet. Data: Mattilsynet (NLOD 2.0).",
+    `Laget av ${AVSENDER}, org.nr. ${ORGNR}. Kontakt: ${KONTAKT_EPOST}`,
   ].join("\n");
 
   return { emne, preheader, tekst, html: ramme({ siteUrl: o.siteUrl, preheader, innhold, bunn }) };

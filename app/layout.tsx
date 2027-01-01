@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
 import SmileySprite from "@/components/SmileySprite";
 import VercelAnalytics from "./analytics";
+import { AVSENDER, KONTAKT_EPOST } from "@/lib/avsender";
 
 const figtree = Figtree({
   variable: "--font-figtree",
@@ -27,6 +28,9 @@ export const metadata: Metadata = {
   description:
     "Alle Mattilsynets smilefjestilsyn siden 2016 på ett kart. Se hvordan restauranter, kafeer og spisesteder i Norge har gjort det over tid – smil, strekmunn eller sur munn. Oppdateres hver morgen.",
   metadataBase: new URL("https://smilefjeskartet.no"),
+  authors: [{ name: AVSENDER }],
+  creator: AVSENDER,
+  publisher: AVSENDER,
   openGraph: {
     title: "Smilefjeskartet – Mattilsynets smilefjestilsyn på kart",
     description:
@@ -79,6 +83,8 @@ export default function RootLayout({
               description:
                 "Interaktivt kart over Mattilsynets smilefjeskontroller for restauranter og spisesteder i Norge.",
               logo: "https://smilefjeskartet.no/apple-icon",
+              email: KONTAKT_EPOST,
+              parentOrganization: { "@type": "Organization", name: AVSENDER },
             }),
           }}
         />

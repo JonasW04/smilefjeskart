@@ -1,3 +1,4 @@
+import { AVSENDER, KONTAKT_EPOST } from "@/lib/avsender";
 import type { Metadata } from "next";
 import SiteHeader from "@/components/SiteHeader";
 import KartLaster from "@/components/kart/KartLaster";
@@ -31,7 +32,7 @@ const jsonLd = [
     operatingSystem: "All",
     inLanguage: "nb",
     offers: { "@type": "Offer", price: "0", priceCurrency: "NOK" },
-    provider: { "@type": "Organization", name: "Smilefjeskartet", url },
+    provider: { "@type": "Organization", name: AVSENDER, email: KONTAKT_EPOST },
   },
   {
     "@context": "https://schema.org",

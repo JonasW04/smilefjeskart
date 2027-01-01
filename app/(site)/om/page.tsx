@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Smiley from "@/components/Smiley";
 import { slaaSammen } from "@/lib/analyse";
+import { AVSENDER, KONTAKT_EPOST } from "@/lib/avsender";
 import { analyse } from "@/lib/server/analyse";
 import { getSteder } from "@/lib/server/data";
 import { andel, formatDato, prosent, tomFordeling } from "@/lib/stats";
@@ -41,7 +42,7 @@ const FAQ = [
   },
   {
     q: "Er dette Mattilsynets nettside?",
-    a: "Nei. Smilefjeskartet er et uavhengig prosjekt som bruker Mattilsynets åpne data. Ved spørsmål om et tilsyn må du kontakte Mattilsynet.",
+    a: `Nei. Smilefjeskartet er et uavhengig prosjekt som bruker Mattilsynets åpne data. Det er ${AVSENDER} som står bak. Ved spørsmål om et tilsyn må du kontakte Mattilsynet.`,
   },
 ];
 
@@ -249,7 +250,11 @@ export default function OmSide() {
       <section className="card space-y-2 p-5 sm:p-6">
         <h2 className="font-display text-xl font-extrabold">Fant du en feil?</h2>
         <p className="text-ink-soft">
-          Står et sted på feil sted på kartet, eller har kjeden blitt feil? Meld fra på{" "}
+          Står et sted på feil sted på kartet, eller har kjeden blitt feil? Send en e-post til{" "}
+          <a className="link" href={`mailto:${KONTAKT_EPOST}`}>
+            {KONTAKT_EPOST}
+          </a>{" "}
+          eller meld fra på{" "}
           <a className="link" href="https://github.com/JonasW04/smilefjeskart/issues" target="_blank" rel="noopener noreferrer">
             GitHub
           </a>

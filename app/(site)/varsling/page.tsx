@@ -1,3 +1,4 @@
+import { AVSENDER, KONTAKT_EPOST } from "@/lib/avsender";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Smiley from "@/components/Smiley";
@@ -157,9 +158,10 @@ export default async function VarslingSide({ searchParams }: { searchParams: Pro
           </Punkt>
           <Punkt tittel="Dobbel bekreftelse">
             Ingen kan melde deg på uten tilgang til innboksen din: vi sender ingen varsler før lenken i bekreftelses-e-posten
-            er trykket på. Spørsmål om personvern? Ta kontakt via{" "}
-            <a className="link" href="https://github.com/JonasW04/smilefjeskart/issues" target="_blank" rel="noopener noreferrer">
-              GitHub
+            er trykket på. Det er {AVSENDER} som står bak Smilefjeskartet. Spørsmål om personvern?
+            Send en e-post til{" "}
+            <a className="link" href={`mailto:${KONTAKT_EPOST}`}>
+              {KONTAKT_EPOST}
             </a>
             .
           </Punkt>
