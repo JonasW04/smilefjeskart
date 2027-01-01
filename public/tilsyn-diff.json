@@ -1,5 +1,23 @@
 [
   {
+    "generatedAt": "2027-01-01T14:16:50.998Z",
+    "previousDownload": "2026-12-31T13:44:57.282Z",
+    "summary": {
+      "previousTotal": 8527,
+      "currentTotal": 8524,
+      "newCount": 0,
+      "changedCount": 0,
+      "removedCount": 3
+    },
+    "newInspections": [],
+    "changedInspections": [],
+    "removedIds": [
+      "Z1006052054185381189OFNTO_Tilsynsobjekt",
+      "Z2306151335484121058XTUKN_Tilsynsobjekt",
+      "Z2503190608399131011XLZGI_Tilsynsobjekt"
+    ]
+  },
+  {
     "generatedAt": "2026-12-31T13:44:57.282Z",
     "previousDownload": "2026-12-30T13:29:56.255Z",
     "summary": {
